@@ -1,7 +1,7 @@
 import { PlaneGeometry } from 'three';
 import Metabolism from './Metabolism';
 import PostProcess from './PostProcess';
-import { matter, type MatterKey } from '../config';
+import { matter, qualityLevels, type MatterKey } from '../config';
 import type Experience from '../Experience';
 
 /** Le monde : la matière et l'objectif, construits une fois les ressources chargées. */
@@ -43,6 +43,19 @@ export default class World {
       restart: () => timeline.restart(),
       bench: () => console.info(this.experience.bench(240)),
     };
+    const { quality } = this.experience;
+    const levels = Object.fromEntries(qualityLevels.map((level, index) => [level.label, index]));
+    // passe par set() pour que le changement soit appliqué (lil-gui écrit directement la propriété)
+    const qualityControl = {
+      get level() {
+        return quality.level;
+      },
+      set level(value: number) {
+        quality.set(Number(value));
+      },
+    };
+    ui.addFolder('Qualité').add(qualityControl, 'level', levels).name('Niveau (baisse seul si lent)').listen();
+
     const folder = ui.addFolder('Déroulé');
     folder.add(actions, 'pause').name('Pause / lecture (espace)');
     folder.add(actions, 'flash').name('Aller au flash (N)');
@@ -52,6 +65,11 @@ export default class World {
 
   get ready(): boolean {
     return this.metabolism !== null;
+  }
+
+  /** La matière repart d'une page blanche. */
+  clear(): void {
+    this.metabolism?.clear();
   }
 
   resize(): void {

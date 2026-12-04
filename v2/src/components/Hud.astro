@@ -31,6 +31,27 @@
     right: 24px;
     display: flex;
     justify-content: space-between;
+    gap: 16px;
+    white-space: nowrap;
+  }
+
+  /* écrans étroits ou tactiles : pas de clavier, donc pas de raccourcis ; phase et temps seulement */
+  @media (max-width: 720px), (hover: none) {
+    [data-hint] {
+      display: none;
+    }
+  }
+  @media (max-width: 480px) {
+    .title {
+      top: 16px;
+      left: 16px;
+    }
+    .status {
+      bottom: 14px;
+      left: 16px;
+      right: 16px;
+      letter-spacing: 0.1em;
+    }
   }
 </style>
 

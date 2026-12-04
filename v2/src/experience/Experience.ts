@@ -1,4 +1,5 @@
 import Debug from './Utils/Debug';
+import Quality from './Utils/Quality';
 import Resources from './Utils/Resources';
 import Sizes from './Utils/Sizes';
 import Time from './Utils/Time';
@@ -8,6 +9,7 @@ import Renderer from './Renderer';
 import Timeline from './Timeline';
 import World from './World/World';
 import { STATUS_EVENT, type ExperienceStatus } from './status';
+import { calibration } from './config';
 
 declare global {
   interface Window {
@@ -26,6 +28,7 @@ export default class Experience {
   readonly debug = new Debug();
   readonly sizes = new Sizes();
   readonly time = new Time();
+  readonly quality = new Quality();
   readonly resources = new Resources();
   readonly camera = new Camera();
   readonly timeline = new Timeline();
@@ -33,16 +36,31 @@ export default class Experience {
   readonly controls: Controls;
   readonly world: World;
 
+  private resizeTimer = 0;
+
   static start(canvas: HTMLCanvasElement): Experience {
     return (Experience.instance ??= new Experience(canvas));
   }
 
   private constructor(readonly canvas: HTMLCanvasElement) {
-    this.renderer = new Renderer(canvas, this.sizes);
+    this.renderer = new Renderer(canvas, this.sizes, this.quality);
     this.controls = new Controls(this.timeline);
     this.world = new World(this);
 
-    this.sizes.on('resize', () => this.resize());
+    // on mesure une fois la page entièrement chargée et deux images affichées : avant, le navigateur
+    // est encore occupé (polices, scripts) et la mesure serait trop pessimiste
+    this.resources.on('ready', () => {
+      const afterLoad = () => requestAnimationFrame(() => requestAnimationFrame(() => this.calibrate()));
+      if (document.readyState === 'complete') afterLoad();
+      else window.addEventListener('load', afterLoad, { once: true });
+    });
+    this.sizes.on('resize', () => {
+      this.resize();
+      // un écran plus grand coûte plus cher : on remesure une fois le redimensionnement terminé
+      window.clearTimeout(this.resizeTimer);
+      this.resizeTimer = window.setTimeout(() => this.calibrate(), calibration.resizeDelay);
+    });
+    this.quality.on('change', () => this.resize());
     this.time.on('tick', () => this.update());
     window.experience = this;
   }
@@ -68,9 +86,39 @@ export default class Experience {
     window.dispatchEvent(new CustomEvent(STATUS_EVENT, { detail }));
   }
 
-  /** Coût GPU moyen d'une image : calcule `frames` images d'affilée (1/60 s chacune) et attend le GPU. */
-  bench(frames = 120): string {
-    if (!this.world.ready) return 'pas encore prêt';
+  /**
+   * Choisit le niveau de qualité en mesurant le GPU : on calcule quelques images de la phase
+   * la plus coûteuse à chaque niveau, du plus beau au plus léger, et on garde le premier qui tient
+   * dans le budget. Dure une fraction de seconde ; la matière repart ensuite d'une page blanche.
+   */
+  private calibrate(): void {
+    if (!this.world.ready) return;
+    const t = this.timeline;
+    const saved = { time: t.time, simTime: t.simTime };
+    let cost = 0;
+    for (let level = 0; level < this.quality.count; level++) {
+      this.quality.set(level, true);
+      this.resize();
+      t.time = calibration.at;
+      t.simTime = calibration.at;
+      if (level === 0) this.measure(calibration.warmup);
+      cost = Math.min(
+        this.measure(calibration.frames),
+        this.measure(calibration.frames),
+        this.measure(calibration.frames),
+      );
+      if (cost <= calibration.frameBudget) break;
+    }
+    t.time = saved.time;
+    t.simTime = saved.simTime;
+    t.update(0);
+    this.world.clear();
+    this.world.update(); // redessine tout de suite l'écran, pour ne jamais montrer une image de la mesure
+    console.info(`[qualité] « ${this.quality.current.label} » : ${cost.toFixed(1)} ms par image au moment le plus coûteux`);
+  }
+
+  /** Coût moyen d'une image en ms : calcule `frames` images d'affilée (1/60 s chacune) et attend le GPU. */
+  private measure(frames: number): number {
     const gl = this.renderer.instance.getContext();
     const pixel = new Uint8Array(4);
     const wasPlaying = this.timeline.playing;
@@ -80,13 +128,22 @@ export default class Experience {
       this.timeline.update(1 / 60);
       this.world.update();
     }
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    this.renderer.instance.setRenderTarget(null); // lecture sur l'écran (8 bits), pas sur la simulation (demi-flottants)
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); // attend que le GPU ait tout fini
     this.timeline.playing = wasPlaying;
-    return `${((performance.now() - start) / frames).toFixed(2)} ms / image`;
+    return (performance.now() - start) / frames;
+  }
+
+  /** Depuis la console : `experience.bench(240)`. */
+  bench(frames = 120): string {
+    if (!this.world.ready) return 'pas encore prêt';
+    return `${this.measure(frames).toFixed(2)} ms / image`;
   }
 
   destroy(): void {
+    window.clearTimeout(this.resizeTimer);
     this.time.destroy();
+    this.quality.destroy();
     this.sizes.destroy();
     this.controls.destroy();
     this.timeline.destroy();

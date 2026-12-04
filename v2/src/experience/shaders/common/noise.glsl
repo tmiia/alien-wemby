@@ -26,3 +26,11 @@ float fbm3(vec3 p) {
   s += 0.125 * noise3(p);
   return s / 0.875;
 }
+
+// deux octaves seulement : pour les déformations lentes, la 3e octave ne se voit pas et coûte un tiers
+float fbm2(vec3 p) {
+  float s = 0.5 * noise3(p);
+  p = p * 2.02 + vec3(11.3, 7.1, 3.7);
+  s += 0.25 * noise3(p);
+  return s / 0.75;
+}

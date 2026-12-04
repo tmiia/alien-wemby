@@ -11,7 +11,7 @@ import {
 } from 'three';
 import vertexShader from '../shaders/common/fullscreen.vert';
 import fragmentShader from '../shaders/metabolism/fragment.glsl';
-import { logo, matter, render } from '../config';
+import { logo, matter } from '../config';
 import type Experience from '../Experience';
 
 /**
@@ -71,12 +71,14 @@ export default class Metabolism {
   }
 
   resize(): void {
-    const { width, height, pixelRatio } = this.experience.sizes;
-    const h = Math.min(render.simMaxHeight, Math.round(height * pixelRatio));
+    const { width, height } = this.experience.sizes;
+    const { pixelRatio } = this.experience.renderer;
+    const h = Math.min(this.experience.quality.current.simMaxHeight, Math.round(height * pixelRatio));
     const w = Math.round((h * width) / height);
     this.read.setSize(w, h);
     this.write.setSize(w, h);
     this.uniforms.uResolution.value.set(w, h);
+    this.uniforms.uLogoSize.value = logo.size * Math.min(1, (width / height) * logo.fitWidth);
     this.clear();
   }
 

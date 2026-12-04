@@ -39,12 +39,40 @@ export const timeline = {
 };
 
 export const logo = {
-  /** taille du logo par rapport à la hauteur de l'écran */
+  /** taille du logo par rapport à la hauteur de l'écran (écran en paysage) */
   size: 0.62,
+  /**
+   * en portrait, le logo suit la largeur : il rétrécit dès que largeur / hauteur passe sous 1 / fitWidth,
+   * pour garder des marges sur les côtés (ex. téléphone 390 × 844 → environ la moitié de la largeur)
+   */
+  fitWidth: 1.1,
 };
 
-export const render = {
-  /** la matière est simulée à 720 px de haut au plus, puis agrandie : le flou le permet */
-  simMaxHeight: 720,
-  maxPixelRatio: 1.5,
+/**
+ * Niveaux de qualité, du plus beau au plus léger. L'expérience démarre au premier
+ * et descend d'un cran si la machine ne tient pas la cadence (voir Utils/Quality.ts).
+ * - simMaxHeight : la matière est simulée à cette hauteur au plus, puis agrandie (le flou le permet)
+ * - maxPixelRatio : densité de pixels maximale de l'écran final
+ */
+export const qualityLevels = [
+  { label: 'Haute', simMaxHeight: 720, maxPixelRatio: 1.5 },
+  { label: 'Moyenne', simMaxHeight: 600, maxPixelRatio: 1.25 },
+  { label: 'Basse', simMaxHeight: 480, maxPixelRatio: 1 },
+] as const;
+
+/** Mesure du GPU au démarrage (et après un redimensionnement) pour choisir le niveau de qualité. */
+export const calibration = {
+  /** coût maximal d'une image, en ms : 60 images / s laissent 16,6 ms, on garde de la marge pour le navigateur */
+  frameBudget: 13,
+  /** images mesurées par niveau ; on mesure trois fois et on garde la meilleure (le reste est du bruit) */
+  frames: 16,
+  /**
+   * images de chauffe avant la première mesure : les GPU intégrés (Intel) montent en fréquence
+   * progressivement, les premières images sont jusqu'à 1,5× plus lentes qu'en régime normal
+   */
+  warmup: 16,
+  /** moment de la boucle mesuré : la formation du logo, la phase la plus coûteuse */
+  at: 11.5,
+  /** attente après un redimensionnement avant de remesurer, en ms */
+  resizeDelay: 400,
 };

@@ -1,7 +1,6 @@
 import EventEmitter from './EventEmitter';
-import { render } from '../config';
 
-/** Taille de la fenêtre et densité de pixels (plafonnée : au-delà, le coût GPU explose pour rien). */
+/** Taille de la fenêtre et densité de pixels de l'écran (plafonnée ensuite par la qualité, voir Quality.ts). */
 export default class Sizes extends EventEmitter<{ resize: void }> {
   width = 0;
   height = 0;
@@ -21,7 +20,7 @@ export default class Sizes extends EventEmitter<{ resize: void }> {
   private measure(): void {
     this.width = window.innerWidth;
     this.height = window.innerHeight;
-    this.pixelRatio = Math.min(render.maxPixelRatio, window.devicePixelRatio);
+    this.pixelRatio = window.devicePixelRatio;
   }
 
   destroy(): void {
