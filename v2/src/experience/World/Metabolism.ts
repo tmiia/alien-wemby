@@ -30,6 +30,7 @@ export default class Metabolism {
     uLogo: { value: null as Texture | null },
     uResolution: { value: new Vector2() },
     uTime: { value: 0 },
+    uCellTime: { value: 0 },
     uDelta: { value: 1 / 60 },
     uSize: { value: matter.size.value },
     uPresence: { value: matter.presence.value },
@@ -42,6 +43,10 @@ export default class Metabolism {
     uGradientDensity: { value: matter.gradientDensity.value },
     uLogoMix: { value: 0 },
     uLogoSize: { value: logo.size },
+    uAmbient: { value: 0 },
+    uAmbientRarity: { value: logo.ambientRarity },
+    uAmbientOpacity: { value: logo.ambientOpacity },
+    uAmbientClock: { value: 0 },
     uPull: { value: 0 },
   };
 
@@ -100,9 +105,12 @@ export default class Metabolism {
 
     const u = this.uniforms;
     u.uTime.value = timeline.simTime;
+    u.uCellTime.value = timeline.cellTime;
     u.uDelta.value = timeline.simDelta;
     u.uLogoMix.value = timeline.logoMix;
     u.uPull.value = timeline.pull;
+    u.uAmbient.value = timeline.ambient;
+    u.uAmbientClock.value = timeline.time * logo.ambientDrift + logo.ambientPhase;
     u.uSize.value = matter.size.value;
     u.uPresence.value = matter.presence.value;
     u.uSpeed.value = matter.speed.value;

@@ -94,13 +94,14 @@ export default class Experience {
   private calibrate(): void {
     if (!this.world.ready) return;
     const t = this.timeline;
-    const saved = { time: t.time, simTime: t.simTime };
+    const saved = { time: t.time, simTime: t.simTime, cellTime: t.cellTime };
     let cost = 0;
     for (let level = 0; level < this.quality.count; level++) {
       this.quality.set(level, true);
       this.resize();
       t.time = calibration.at;
       t.simTime = calibration.at;
+      t.cellTime = calibration.at;
       if (level === 0) this.measure(calibration.warmup);
       cost = Math.min(
         this.measure(calibration.frames),
@@ -111,6 +112,7 @@ export default class Experience {
     }
     t.time = saved.time;
     t.simTime = saved.simTime;
+    t.cellTime = saved.cellTime;
     t.update(0);
     this.world.clear();
     this.world.update(); // redessine tout de suite l'écran, pour ne jamais montrer une image de la mesure

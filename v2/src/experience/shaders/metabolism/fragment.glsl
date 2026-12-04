@@ -7,6 +7,7 @@ uniform sampler2D uPrevious;   // image précédente de la simulation
 uniform sampler2D uLogo;       // carte des distances du logo (0.5 = bord, > 0.5 = dedans)
 uniform vec2 uResolution;      // taille de la simulation en pixels
 uniform float uTime;           // temps de la matière (avance au tempo qui respire)
+uniform float uCellTime;       // temps des cellules : le même, mais qui ralentit une fois le logo posé
 uniform float uDelta;          // durée de ce pas, déjà modulée par le tempo
 
 uniform float uSize;
@@ -21,6 +22,10 @@ uniform float uGradientDensity;
 
 uniform float uLogoMix;        // 0 = cellules, 1 = logo
 uniform float uLogoSize;
+uniform float uAmbient;        // 0 → 1 : des cellules éparses apparaissent de temps en temps autour du logo
+uniform float uAmbientRarity;  // plus c'est haut, plus elles sont rares
+uniform float uAmbientClock;    // horloge lente des cellules éparses (temps réel × vitesse + décalage)
+uniform float uAmbientOpacity; // opacité de ces cellules éparses (plus discrètes que le métabolisme)
 uniform float uPull;           // aspiration de la matière vers le centre
 
 varying vec2 vUv;
@@ -52,7 +57,7 @@ void main() {
   // donc la matière déjà en mouvement glisse vers le logo en spirale, à un rythme inégal
   vec2 p = (vUv - 0.5) * aspect * uSize;
   if (uPull > 0.0) {
-    float pullRate = uPull * (0.75 + 0.5 * noise3(vec3(p * 0.4 + 2.7, uTime * 0.1)));
+    float pullRate = uPull * (0.75 + 0.5 * noise3(vec3(p * 0.4 + 2.7, uCellTime * 0.1)));
     float angle = uPull * 0.9 / (1.0 + length(p) * 0.8);
     p = mat2(cos(angle), -sin(angle), sin(angle), cos(angle)) * p * (1.0 + 1.25 * pullRate);
   }
@@ -61,6 +66,7 @@ void main() {
   // énorme au début de la formation, elle se relâche et la forme se pose
   float logo = 0.0;
   float k = 0.0;                                                            // 0 = cellules, 1 = logo
+  float spot = 0.0;                                                         // 1 = une cellule éparse vit ici
   if (uLogoMix > 0.0) {
     vec2 lq = (vUv - 0.5) * aspect / uLogoSize;
     float loose = (1.0 - uLogoMix) * (1.0 - uLogoMix);
@@ -75,21 +81,31 @@ void main() {
     // bascule : le champ glisse vers celui du logo, par vagues plutôt que d'un bloc
     k = clamp(uLogoMix * 1.3 - 0.2 * noise3(vec3(lq * 1.5, uTime * 0.2)), 0.0, 1.0);
     k = k * k * (3.0 - 2.0 * k);
+
+    // une fois le logo posé : de rares taches de matière naissent et s'éteignent autour de lui,
+    // n'importe où sauf sur le logo (les sommets d'un bruit lent, qui montent et redescendent)
+    if (uAmbient > 0.0) {
+      float away = smoothstep(0.5, 0.7, length(lq));
+      float bloom = noise3(vec3(vUv * aspect * 2.2 + 4.4, uAmbientClock));   // temps réel : rythme régulier, indépendant du ralenti et de la respiration
+      spot = smoothstep(uAmbientRarity, uAmbientRarity + 0.25, bloom) * away * uAmbient;   // large marge : elles montent lentement
+      // la forme des cellules est là dès que la tache naît ; c'est leur encre qui monte, lentement, avec elle
+      k *= 1.0 - smoothstep(0.0, 0.15, spot);
+    }
   }
 
   // --- présence : la matière n'existe que dans de grandes régions qui vont et viennent
   float presence = 1.0;
   if (k < 1.0) {
-    float region = smoothstep(1.0 - uPresence, 1.0 - uPresence + 0.18, noise3(vec3(p * 0.35 + 9.1, uTime * 0.04)));
-    presence = mix(region, 1.0, k);
+    float region = smoothstep(1.0 - uPresence, 1.0 - uPresence + 0.18, noise3(vec3(p * 0.35 + 9.1, uCellTime * 0.04)));
+    presence = mix(max(region * (1.0 - uAmbient), spot), 1.0, k);   // logo posé : seules les taches éparses portent de la matière
   }
 
   // --- les cellules : ligne de niveau d'un bruit tordu, le temps en 3e dimension
   // (inutile là où il n'y a pas de matière, ou là où le logo a tout remplacé)
   float field = logo;
   if (presence > 0.0 && k < 1.0) {
-    vec2 warp = vec2(noise3(vec3(p * 0.5, uTime * 0.05)), noise3(vec3(p * 0.5 + 5.2, uTime * 0.05 + 3.1))) - 0.5;
-    float cells = fbm3(vec3(p + warp * uDeformation * 2.0, uTime * uSpeed));
+    vec2 warp = vec2(noise3(vec3(p * 0.5, uCellTime * 0.05)), noise3(vec3(p * 0.5 + 5.2, uCellTime * 0.05 + 3.1))) - 0.5;
+    float cells = fbm3(vec3(p + warp * uDeformation * 2.0, uCellTime * uSpeed));
     field = mix(cells, logo, k);
   }
 
@@ -101,14 +117,17 @@ void main() {
   if (presence > 0.0 && !(k >= 1.0 && logo <= 0.0)) {
     float sd = (field - 0.5) / fieldWidth;
     float px720 = uResolution.y / 720.0;
-    float width = uLineWidth * (0.5 + noise3(vec3(p * 1.3, uTime * 0.15))) * px720;
+    float width = uLineWidth * (0.5 + noise3(vec3(p * 1.3, uCellTime * 0.15))) * px720;
     float line = (1.0 - smoothstep(0.0, width + 2.2 * px720, abs(sd))) * 0.75;   // trait doux, jamais noir pur
 
     // dégradé : une ombre part du bord et se fond vers l'intérieur, sa longueur varie le long du contour
-    float len = max(1.0, uGradientLength * px720 * (0.4 + 1.2 * noise3(vec3(p * 0.9 + 3.3, uTime * 0.1))));
+    float len = max(1.0, uGradientLength * px720 * (0.4 + 1.2 * noise3(vec3(p * 0.9 + 3.3, uCellTime * 0.1))));
     float shade = sd > 0.0 ? exp(-sd / len) * uGradientDensity : 0.0;
 
     float ink = max(line, shade) * presence;
+    // cellules éparses : plus transparentes, et elles se révèlent en fondu à mesure que la tache grandit
+    float ambientInk = uAmbientOpacity * smoothstep(0.05, 1.0, spot);
+    ink *= mix(1.0, ambientInk, smoothstep(0.0, 0.05, spot));
     c = min(c, 1.0 - ink);
   }
   gl_FragColor = vec4(c, c, c, 1.0);

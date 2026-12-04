@@ -24,16 +24,25 @@ export const matter = {
 
 export type MatterKey = keyof typeof matter;
 
-/** Déroulé de la boucle, en secondes. */
+/**
+ * Déroulé de l'intro, en secondes : métabolisme → flash négatif → le logo se forme et reste.
+ * La narration (src/narration/script.ts) est calée sur ces mêmes temps.
+ */
 export const timeline = {
-  loop: 40,
-  /** flash négatif */
-  negativeAt: 10,
+  /** flash négatif, sur le deuxième « who ? » */
+  negativeAt: 6,
   negativeLength: 0.85,
-  /** le logo se forme dès le flash et se pose lentement */
-  logoIn: [10, 17] as const,
-  /** puis se dissout en cellules */
-  logoOut: [28, 34] as const,
+  /** le logo se forme dès le flash et se pose lentement, puis reste */
+  logoIn: [6, 13] as const,
+  /** l'aspiration vers le centre se relâche une fois le logo posé */
+  pullRelease: [14, 20] as const,
+  /**
+   * de rares cellules apparaissent ensuite autour du logo, en fondu lent qui commence
+   * pendant que « him. » s'efface (vers 12 → 13 s, voir src/narration/script.ts)
+   */
+  ambientIn: [9.5, 16] as const,
+  /** une fois le logo posé, les cellules vivent à cette fraction de leur vitesse (plus lent = plus discret) */
+  ambientPace: 0.3,
   /** la touche N saute un peu avant le flash, pour voir l'aspiration commencer */
   jumpLead: 3,
 };
@@ -46,6 +55,17 @@ export const logo = {
    * pour garder des marges sur les côtés (ex. téléphone 390 × 844 → environ la moitié de la largeur)
    */
   fitWidth: 1.1,
+  /**
+   * rareté des cellules qui apparaissent autour du logo une fois posé (0.5 → 0.9) :
+   * plus c'est haut, moins il y en a et moins souvent
+   */
+  ambientRarity: 0.73,
+  /** opacité des cellules qui apparaissent autour du logo (1 = comme pendant le métabolisme) */
+  ambientOpacity: 0.45,
+  /** vitesse à laquelle les cellules éparses naissent et s'éteignent (plus bas = plus lent, plus discret) */
+  ambientDrift: 0.03,
+  /** décale le moment où les premières cellules naissent (avance dans le bruit lent qui les fait apparaître) */
+  ambientPhase: 3.4,
 };
 
 /**
@@ -72,7 +92,7 @@ export const calibration = {
    */
   warmup: 16,
   /** moment de la boucle mesuré : la formation du logo, la phase la plus coûteuse */
-  at: 11.5,
+  at: 7.5,
   /** attente après un redimensionnement avant de remesurer, en ms */
   resizeDelay: 400,
 };

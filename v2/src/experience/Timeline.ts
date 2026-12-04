@@ -5,14 +5,17 @@ import { matter, timeline as T } from './config';
 export type Phase = 'metabolism' | 'negative' | 'logo';
 
 /**
- * Le déroulé de la boucle de 40 s : métabolisme → flash négatif → logo → dissolution.
+ * Le déroulé de l'intro : métabolisme → flash négatif → le logo se forme et reste,
+ * puis de rares cellules apparaissent de temps en temps autour de lui.
  * Ne dessine rien : calcule à chaque image les valeurs que le monde doit appliquer.
  */
 export default class Timeline extends EventEmitter<{ restart: void }> {
-  /** temps de la boucle (secondes réelles) */
+  /** temps de l'intro (secondes réelles) */
   time = 0;
   /** temps de la matière : avance plus ou moins vite selon le tempo qui respire */
   simTime = 0;
+  /** temps des cellules : comme simTime, puis ralenti une fois le logo posé */
+  cellTime = 0;
   /** durée du pas de simulation de cette image, modulée par le tempo (0 en pause) */
   simDelta = 0;
   playing = true;
@@ -21,19 +24,16 @@ export default class Timeline extends EventEmitter<{ restart: void }> {
   logoMix = 0;
   /** aspiration de la matière vers le centre */
   pull = 0;
+  /** cellules éparses autour du logo, une fois la narration terminée */
+  ambient = 0;
   /** 1 = image en négatif */
   invert = 0;
   /** 1 = blanc total */
   flash = 0;
 
-  get loopTime(): number {
-    return this.time % T.loop;
-  }
-
   get phase(): Phase {
     if (this.invert) return 'negative';
-    const t = this.loopTime;
-    return t >= T.logoIn[0] && t < T.logoOut[1] ? 'logo' : 'metabolism';
+    return this.time >= T.logoIn[0] ? 'logo' : 'metabolism';
   }
 
   update(delta: number): void {
@@ -51,15 +51,16 @@ export default class Timeline extends EventEmitter<{ restart: void }> {
     this.simDelta = delta * Math.max(0.15, pace);
     this.simTime += this.simDelta;
 
-    const t = this.loopTime;
-    this.logoMix = easeOutRange(T.logoIn[0], T.logoIn[1], t) * (1 - smoothRange(T.logoOut[0], T.logoOut[1], t));
-    // l'aspiration commence juste avant le flash, puis se relâche pendant que le logo tient (invisible : tout est logo)
-    this.pull =
-      smoothRange(T.negativeAt - 2, T.negativeAt + 3, t) * (1 - smoothRange(T.logoIn[1] + 1, T.logoOut[0] - 1, t));
+    const t = this.time;
+    this.logoMix = easeOutRange(T.logoIn[0], T.logoIn[1], t);
+    // l'aspiration commence juste avant le flash, puis se relâche une fois le logo posé
+    this.pull = smoothRange(T.negativeAt - 2, T.negativeAt + 3, t) * (1 - smoothRange(T.pullRelease[0], T.pullRelease[1], t));
+    this.ambient = smoothRange(T.ambientIn[0], T.ambientIn[1], t);
+    this.cellTime += this.simDelta * (1 - (1 - T.ambientPace) * this.ambient);
   }
 
   private updateFlash(): void {
-    const n = this.loopTime - T.negativeAt;
+    const n = this.time - T.negativeAt;
     let invert = n >= 0 && n < T.negativeLength ? 1 : 0;
     if ((n > 0.32 && n < 0.38) || (n > 0.62 && n < 0.66)) invert = 0; // deux glitchs dans le négatif
     this.invert = invert;
@@ -71,12 +72,13 @@ export default class Timeline extends EventEmitter<{ restart: void }> {
   }
 
   jumpToFlash(): void {
-    this.time = Math.floor(this.time / T.loop) * T.loop + T.negativeAt - T.jumpLead;
+    this.time = T.negativeAt - T.jumpLead;
   }
 
   restart(): void {
     this.time = 0;
     this.simTime = 0;
+    this.cellTime = 0;
     this.emit('restart');
   }
 
