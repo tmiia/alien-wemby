@@ -2,11 +2,44 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ExperienceCanvas from '../components/ExperienceCanvas.astro';
 import Narration from '../components/Narration.astro';
+import Editorial from '../components/Editorial.astro';
 import Hud from '../components/Hud.astro';
 ---
 
 <BaseLayout title="ALIEN">
   <ExperienceCanvas />
-  <Narration />
+  <!-- la page : la zone du logo (lue par l'expérience pour y placer le logo), puis le texte dessous -->
+  <div class="page">
+    <div class="logo-frame" data-logo-frame></div>
+    <div class="below">
+      <Narration />
+      <Editorial />
+    </div>
+  </div>
   <Hud />
 </BaseLayout>
+
+<style>
+  /* en absolute (pas fixed) : pas de contexte d'empilement, la narration peut se mélanger (difference) à l'animation */
+  .page {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 56px 24px 22px;
+    pointer-events: none;
+  }
+  .logo-frame {
+    flex: 1;
+    min-height: 0;
+    margin-bottom: clamp(12px, 3vh, 36px);
+  }
+  .below {
+    position: relative;
+  }
+  @media (max-width: 720px) {
+    .page {
+      padding: 48px 16px 16px;
+    }
+  }
+</style>

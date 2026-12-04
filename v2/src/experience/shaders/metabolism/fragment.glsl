@@ -22,6 +22,7 @@ uniform float uGradientDensity;
 
 uniform float uLogoMix;        // 0 = cellules, 1 = logo
 uniform float uLogoSize;
+uniform float uLogoCenter;     // hauteur du centre du logo à l'écran (0 = bas, 1 = haut)
 uniform float uAmbient;        // 0 → 1 : des cellules éparses apparaissent de temps en temps autour du logo
 uniform float uAmbientRarity;  // plus c'est haut, plus elles sont rares
 uniform float uAmbientClock;    // horloge lente des cellules éparses (temps réel × vitesse + décalage)
@@ -68,7 +69,7 @@ void main() {
   float k = 0.0;                                                            // 0 = cellules, 1 = logo
   float spot = 0.0;                                                         // 1 = une cellule éparse vit ici
   if (uLogoMix > 0.0) {
-    vec2 lq = (vUv - 0.5) * aspect / uLogoSize;
+    vec2 lq = (vUv - vec2(0.5, uLogoCenter)) * aspect / uLogoSize;
     float loose = (1.0 - uLogoMix) * (1.0 - uLogoMix);
     float amount = 0.035 + 0.5 * loose;
     // hors de la zone que la déformation peut atteindre, la carte du logo vaut 0 : rien à calculer

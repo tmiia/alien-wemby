@@ -1,0 +1,156 @@
+---
+// Le texte sous le logo, une fois l'intro finie : ce qu'on a fait (une IA entraînée sur les grands de la NBA)
+// et ce qu'elle a trouvé (Victor est une anomalie), avec quelques chiffres.
+// Les textes et les chiffres sont dans src/content/editorial.ts.
+import { body, findings, headline, notes, subject } from '../content/editorial';
+---
+
+<section class="editorial" aria-label="ALIEN">
+  <h1 class="headline" data-reveal="fade">{headline}</h1>
+
+  <div class="grid">
+    <ul class="meta left">
+      {subject.map((line) => <li data-reveal="scramble">{line}</li>)}
+      <li class="note" data-reveal="scramble">{notes.left}</li>
+    </ul>
+    <p class="body" data-reveal="fade">{body}</p>
+    <ul class="meta right">
+      {findings.map((line) => <li data-reveal="scramble">{line}</li>)}
+      <li class="note" data-reveal="scramble">{notes.right}</li>
+    </ul>
+  </div>
+</section>
+
+<style>
+  .editorial {
+    color: #111;
+    text-align: center;
+    text-transform: uppercase;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  p,
+  h1,
+  ul {
+    margin: 0;
+    padding: 0;
+  }
+  ul {
+    list-style: none;
+  }
+
+  .headline {
+    max-width: 42em;
+    margin: 0 auto;
+    font: 500 clamp(12px, 1.1vw, 16px) / 1.18 var(--font-sans);
+    letter-spacing: 0.005em;
+  }
+
+  /* bas de page : le sujet à gauche, le texte au centre, les conclusions à droite */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 36ch) 1fr;
+    align-items: start;
+    column-gap: clamp(16px, 4vw, 72px);
+    margin-top: clamp(16px, 3.2vh, 34px);
+  }
+  .meta {
+    font: 400 9px / 1.45 var(--font-mono);
+    letter-spacing: 0.04em;
+    white-space: pre;
+  }
+  .left {
+    text-align: left;
+  }
+  .right {
+    text-align: right;
+  }
+  .note {
+    margin-top: 1em;
+    opacity: 0.55;
+  }
+  .body {
+    font: 400 9.5px / 1.4 var(--font-sans);
+    letter-spacing: 0.01em;
+  }
+
+  /* avant l'apparition : rien (le JS révèle chaque élément à son tour) */
+  [data-reveal='fade'] {
+    opacity: 0;
+  }
+
+  /* écrans étroits : le texte au centre passe au-dessus, sujet et conclusions côte à côte */
+  @media (max-width: 720px) {
+    .headline {
+      font-size: clamp(12px, 3.4vw, 15px);
+    }
+    .grid {
+      grid-template-columns: 1fr 1fr;
+      row-gap: 14px;
+      column-gap: 12px;
+    }
+    .body {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      max-width: 44ch;
+      margin: 0 auto;
+    }
+    .meta {
+      font-size: 8px;
+    }
+  }
+
+  /* écrans bas (téléphone couché, petite fenêtre) : on garde la phrase et les chiffres, le logo garde sa place */
+  @media (max-height: 560px) {
+    .body,
+    .note {
+      display: none;
+    }
+    .grid {
+      margin-top: 10px;
+    }
+  }
+</style>
+
+<script>
+  import { appearAt } from '../content/editorial';
+  import { STATUS_EVENT } from '../experience/status';
+  import { scrambleIn } from '../utils/scramble';
+
+  /** écart entre deux éléments qui apparaissent (s) */
+  const STAGGER = 0.09;
+  const SCRAMBLE = 0.9;
+  const FADE = 0.9;
+
+  const items = [...document.querySelectorAll<HTMLElement>('.editorial [data-reveal]')].map((el, index) => ({
+    el,
+    index,
+    scramble: el.dataset.reveal === 'scramble',
+    text: el.textContent ?? '',
+    shown: '',
+    opacity: -1,
+  }));
+  // le texte complet reste lisible par les lecteurs d'écran
+  for (const item of items) if (item.scramble) item.el.setAttribute('aria-label', item.text);
+
+  window.addEventListener(STATUS_EVENT, ({ detail }) => {
+    const elapsed = detail.time - appearAt;
+    for (const item of items) {
+      const local = elapsed - item.index * STAGGER;
+      if (item.scramble) {
+        const text = scrambleIn(item.text, local, SCRAMBLE, item.index + 1);
+        if (text !== item.shown) {
+          item.el.textContent = text;
+          item.shown = text;
+        }
+      } else {
+        const opacity = Math.min(1, Math.max(0, local / FADE));
+        if (opacity !== item.opacity) {
+          item.el.style.opacity = String(opacity);
+          item.opacity = opacity;
+        }
+      }
+    }
+  });
+</script>

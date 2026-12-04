@@ -25,13 +25,13 @@
     left: 24px;
     letter-spacing: 0.3em;
   }
+  /* en haut à droite : le bas de page est pris par le texte */
   .status {
-    bottom: 18px;
-    left: 24px;
+    top: 22px;
     right: 24px;
     display: flex;
-    justify-content: space-between;
-    gap: 16px;
+    flex-direction: column;
+    align-items: flex-end;
     white-space: nowrap;
   }
 
@@ -47,8 +47,7 @@
       left: 16px;
     }
     .status {
-      bottom: 14px;
-      left: 16px;
+      top: 16px;
       right: 16px;
       letter-spacing: 0.1em;
     }

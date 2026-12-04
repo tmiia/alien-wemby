@@ -43,6 +43,7 @@ export default class Metabolism {
     uGradientDensity: { value: matter.gradientDensity.value },
     uLogoMix: { value: 0 },
     uLogoSize: { value: logo.size },
+    uLogoCenter: { value: 0.5 },
     uAmbient: { value: 0 },
     uAmbientRarity: { value: logo.ambientRarity },
     uAmbientOpacity: { value: logo.ambientOpacity },
@@ -83,7 +84,16 @@ export default class Metabolism {
     this.read.setSize(w, h);
     this.write.setSize(w, h);
     this.uniforms.uResolution.value.set(w, h);
-    this.uniforms.uLogoSize.value = logo.size * Math.min(1, (width / height) * logo.fitWidth);
+    // la place du logo : la zone [data-logo-frame] de la page (au-dessus du texte), sinon le centre de l'écran
+    let size = logo.size * Math.min(1, (width / height) * logo.fitWidth);
+    let center = 0.5;
+    const frame = document.querySelector('[data-logo-frame]')?.getBoundingClientRect();
+    if (frame && frame.height > 0) {
+      center = 1 - (frame.top + frame.height / 2) / height;
+      size = Math.min(size, frame.height / height);
+    }
+    this.uniforms.uLogoSize.value = size;
+    this.uniforms.uLogoCenter.value = center;
     this.clear();
   }
 

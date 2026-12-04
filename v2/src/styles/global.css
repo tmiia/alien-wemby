@@ -1,5 +1,24 @@
+/*
+ * Helvetica Neue, regular (Roman) et medium.
+ * Fichiers dans public/fonts/ : réduits aux caractères latins (pyftsubset, ~25 Ko chacun).
+ * La version installée sur la machine du visiteur passe en premier (macOS / iOS l'ont d'origine).
+ */
+@font-face {
+  font-family: 'ALIEN Sans';
+  font-weight: 400;
+  font-display: swap;
+  src: local('Helvetica Neue'), local('HelveticaNeue'), url('/fonts/HelveticaNeue-Roman.woff') format('woff');
+}
+@font-face {
+  font-family: 'ALIEN Sans';
+  font-weight: 500;
+  font-display: swap;
+  src: local('Helvetica Neue Medium'), local('HelveticaNeue-Medium'), url('/fonts/HelveticaNeue-Medium.woff') format('woff');
+}
+
 :root {
   --font-mono: ui-monospace, 'IBM Plex Mono', Menlo, monospace;
+  --font-sans: 'ALIEN Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 
 html,

@@ -48,8 +48,11 @@ export const timeline = {
 };
 
 export const logo = {
-  /** taille du logo par rapport à la hauteur de l'écran (écran en paysage) */
-  size: 0.62,
+  /**
+   * taille du logo par rapport à la hauteur de l'écran (écran en paysage) ; elle est aussi limitée
+   * par la zone réservée au logo dans la page ([data-logo-frame], au-dessus du texte)
+   */
+  size: 0.55,
   /**
    * en portrait, le logo suit la largeur : il rétrécit dès que largeur / hauteur passe sous 1 / fitWidth,
    * pour garder des marges sur les côtés (ex. téléphone 390 × 844 → environ la moitié de la largeur)
