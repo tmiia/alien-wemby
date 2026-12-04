@@ -1,0 +1,73 @@
+import { PlaneGeometry } from 'three';
+import Metabolism from './Metabolism';
+import PostProcess from './PostProcess';
+import { matter, type MatterKey } from '../config';
+import type Experience from '../Experience';
+
+/** Le monde : la matière et l'objectif, construits une fois les ressources chargées. */
+export default class World {
+  private readonly geometry = new PlaneGeometry(2, 2);
+  private metabolism: Metabolism | null = null;
+  private postProcess: PostProcess | null = null;
+
+  constructor(private readonly experience: Experience) {
+    experience.resources.on('ready', () => this.build());
+    experience.timeline.on('restart', () => this.metabolism?.clear());
+  }
+
+  private build(): void {
+    this.metabolism = new Metabolism(this.experience, this.geometry, this.experience.resources.get('logoSdf'));
+    this.postProcess = new PostProcess(this.experience, this.geometry);
+    this.setupDebug();
+  }
+
+  private setupDebug(): void {
+    const ui = this.experience.debug.ui;
+    if (!ui) return;
+
+    const addSettings = (title: string, keys: MatterKey[]) => {
+      const folder = ui.addFolder(title);
+      for (const key of keys) {
+        const s = matter[key];
+        folder.add(s, 'value', s.min, s.max, s.step).name(s.label);
+      }
+    };
+    addSettings('Matière', ['size', 'presence', 'speed', 'deformation', 'flow', 'fade', 'breathing']);
+    addSettings('Trait', ['lineWidth', 'gradientLength', 'gradientDensity']);
+    addSettings('Objectif', ['blur']);
+
+    const { timeline } = this.experience;
+    const actions = {
+      pause: () => timeline.togglePause(),
+      flash: () => timeline.jumpToFlash(),
+      restart: () => timeline.restart(),
+      bench: () => console.info(this.experience.bench(240)),
+    };
+    const folder = ui.addFolder('Déroulé');
+    folder.add(actions, 'pause').name('Pause / lecture (espace)');
+    folder.add(actions, 'flash').name('Aller au flash (N)');
+    folder.add(actions, 'restart').name('Recommencer (R)');
+    folder.add(actions, 'bench').name('Mesurer le coût GPU (console)');
+  }
+
+  get ready(): boolean {
+    return this.metabolism !== null;
+  }
+
+  resize(): void {
+    this.metabolism?.resize();
+    this.postProcess?.resize();
+  }
+
+  update(): void {
+    if (!this.metabolism || !this.postProcess) return;
+    this.metabolism.update();
+    this.postProcess.update(this.metabolism.texture);
+  }
+
+  destroy(): void {
+    this.metabolism?.destroy();
+    this.postProcess?.destroy();
+    this.geometry.dispose();
+  }
+}

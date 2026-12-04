@@ -1,0 +1,7 @@
+# fins de ligne LF partout (code et shaders identiques sur toutes les machines)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.mp4 binary

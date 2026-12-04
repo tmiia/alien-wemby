@@ -1,0 +1,57 @@
+---
+// Interface par-dessus l'animation : titre, phase en cours, temps et raccourcis.
+// Elle écoute l'expérience (évènement `alien:status`) sans en dépendre.
+---
+
+<div class="hud title">ALIEN</div>
+<div class="hud status">
+  <span data-phase>01 MÉTABOLISME</span>
+  <span data-time>0.0 s</span>
+  <span data-hint>ESPACE PAUSE · N ALLER AU FLASH · R RECOMMENCER</span>
+</div>
+
+<style>
+  .hud {
+    position: fixed;
+    font: 500 10px/1.5 var(--font-mono);
+    letter-spacing: 0.16em;
+    color: #fff;
+    mix-blend-mode: difference;
+    user-select: none;
+    pointer-events: none;
+  }
+  .title {
+    top: 22px;
+    left: 24px;
+    letter-spacing: 0.3em;
+  }
+  .status {
+    bottom: 18px;
+    left: 24px;
+    right: 24px;
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+
+<script>
+  import { STATUS_EVENT } from '../experience/status';
+  import type { Phase } from '../experience/Timeline';
+
+  const labels: Record<Phase, string> = {
+    metabolism: '01 MÉTABOLISME',
+    negative: '02 NÉGATIF',
+    logo: '03 LOGO',
+  };
+
+  const phaseEl = document.querySelector<HTMLElement>('[data-phase]');
+  const timeEl = document.querySelector<HTMLElement>('[data-time]');
+  const hintEl = document.querySelector<HTMLElement>('[data-hint]');
+  if (hintEl && window.location.hash === '#debug') hintEl.textContent += ' · H RÉGLAGES';
+
+  window.addEventListener(STATUS_EVENT, ({ detail }) => {
+    if (phaseEl) phaseEl.textContent = labels[detail.phase];
+    if (timeEl)
+      timeEl.textContent = `${detail.time.toFixed(1)} s · ${Math.round(detail.fps)} IPS${detail.playing ? '' : ' — PAUSE'}`;
+  });
+</script>

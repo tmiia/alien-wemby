@@ -1,0 +1,20 @@
+---
+// Le <canvas> plein écran sur lequel l'expérience WebGL se dessine.
+---
+
+<canvas class="webgl" aria-label="Animation : une matière organique qui se forme en logo"></canvas>
+
+<style>
+  .webgl {
+    position: fixed;
+    inset: 0;
+    display: block;
+  }
+</style>
+
+<script>
+  import Experience from '../experience/Experience';
+
+  const canvas = document.querySelector<HTMLCanvasElement>('canvas.webgl');
+  if (canvas) Experience.start(canvas);
+</script>

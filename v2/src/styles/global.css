@@ -1,0 +1,23 @@
+:root {
+  --font-mono: ui-monospace, 'IBM Plex Mono', Menlo, monospace;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #fff;
+  overflow: hidden;
+}
+
+/* panneau de réglages (#debug) dans le même esprit que l'interface */
+.lil-gui {
+  --font-family: var(--font-mono);
+  --font-size: 10px;
+  --background-color: #0d0d0d;
+  --widget-color: #262626;
+  --focus-color: #3a3a3a;
+  --number-color: #fff;
+  --string-color: #fff;
+  letter-spacing: 0.06em;
+}

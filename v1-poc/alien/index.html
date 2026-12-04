@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALIEN — Dossier W-01</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: crosshair; }
+  canvas { display: block; }
+  #cardsUI { position: fixed; inset: 0; pointer-events: none; display: none; font-family: 'IBM Plex Mono', monospace; color: #e9dfd2; }
+  #cardsUI .top { position: absolute; top: 28px; left: 36px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+  #cardsUI .top b { display: block; font-size: 22px; letter-spacing: .06em; margin-top: 6px; font-weight: 600; }
+  #filters { position: absolute; top: 30px; right: 36px; display: flex; gap: 6px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; max-width: 60vw; }
+  #filters button { font: 500 11px 'IBM Plex Mono', monospace; letter-spacing: .12em; color: #e9dfd2; background: transparent; border: 1px solid rgba(233,223,210,.3); padding: 7px 10px; cursor: pointer; }
+  #filters button.on { background: #e9dfd2; color: #1a120e; }
+  #filters button.v { border-image: linear-gradient(90deg, #8fd3e0, #f2c4b4, #c8b6f0) 1; }
+  #cardInfo .why { margin-top: 8px; font-size: 11px; letter-spacing: .14em; opacity: .7; text-transform: uppercase; }
+  #cardInfo { position: absolute; bottom: 64px; left: 0; right: 0; text-align: center; font-size: 13px; letter-spacing: .2em; }
+  #cardsUI .hint { position: absolute; bottom: 26px; left: 0; right: 0; text-align: center; font-size: 12px; letter-spacing: .18em; opacity: .6; }
+  @media (max-width: 900px) {
+    #filters { position: absolute; top: 96px; left: 36px; right: 36px; max-width: none; justify-content: flex-start; }
+    #filters button { padding: 5px 7px; font-size: 10px; }
+    #cardsUI .top b { font-size: 18px; }
+    #cardsUI .hint { font-size: 9px; letter-spacing: .1em; padding: 0 16px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="cardsUI">
+  <div class="top">Dossier W-01 — collection<b>83 observations classées</b></div>
+  <div id="filters">
+    <button data-f="0">TOUTES 83</button><button data-f="1">I OBSERVATION 34</button><button data-f="2">II ANOMALIE 30</button>
+    <button data-f="3">III PHÉNOMÈNE 12</button><button data-f="4">IV RENCONTRE 4</button><button data-f="5" class="v">V HORS CARTE 3</button>
+  </div>
+  <div id="cardInfo"></div>
+  <div class="hint">← → PARCOURIR (MAJ ×10) &nbsp;·&nbsp; 0–5 CLASSE &nbsp;·&nbsp; CLIC / ESPACE RETOURNER &nbsp;·&nbsp; R TIRAGE &nbsp;·&nbsp; ÉCHAP TERMINAL</div>
+</div>
+<script src="data.js"></script>
+<script src="img/manifest.js"></script>
+<script src="img/photos.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

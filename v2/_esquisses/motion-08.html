@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALIEN — esquisse motion 08</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
+  canvas { display: block; }
+  .ui { position: fixed; font: 500 10px/1.5 ui-monospace, 'IBM Plex Mono', Menlo, monospace; letter-spacing: .16em; color: #fff; mix-blend-mode: difference; user-select: none; }
+  #title { top: 22px; left: 24px; letter-spacing: .3em; }
+  #status { bottom: 18px; left: 24px; right: 24px; display: flex; justify-content: space-between; }
+  #panel { top: 22px; right: 24px; width: 240px; display: none; }
+  #panel label { display: grid; grid-template-columns: 1fr 44px; align-items: center; margin-bottom: 6px; }
+  #panel input { grid-column: 1 / 3; width: 100%; margin: 2px 0 0; accent-color: #fff; }
+  #panel .v { text-align: right; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+</head>
+<body>
+<div id="title" class="ui">ALIEN — ESQUISSE MOTION 08</div>
+<div id="panel" class="ui"></div>
+<div id="status" class="ui"><span id="phase">01 MÉTABOLISME</span><span id="time">0.0 s</span><span>ESPACE PAUSE · N ALLER AU FLASH · R RECOMMENCER · H RÉGLAGES</span></div>
+<script type="module">
+import * as THREE from 'three';
+
+// ---------------- réglages (H pour les afficher et les ajuster en direct) ----------------
+const P = {
+  taille:      { v: 1.6,  min: .6,   max: 8,   step: .1,   label: 'TAILLE DES FORMES' },
+  presence:    { v: .43,  min: 0,    max: 1,   step: .01,  label: 'QUANTITÉ DE MATIÈRE' },
+  vitesse:     { v: .11,  min: 0,    max: .8,  step: .01,  label: 'VITESSE DE FORMATION' },
+  deformation: { v: .9,   min: 0,    max: 3,   step: .05,  label: 'DÉFORMATION' },
+  flux:        { v: 0,    min: 0,    max: 3,   step: .05,  label: 'FLUX (étirement des traînées)' },
+  trainee:     { v: .07,  min: .01,  max: .4,  step: .005, label: 'EFFACEMENT DES TRAÎNÉES' },
+  epaisseur:   { v: .7,   min: .2,   max: 8,   step: .1,   label: 'ÉPAISSEUR DU TRAIT (px)' },
+  flou:        { v: .045, min: 0,    max: .08, step: .001, label: 'FLOU (profondeur de champ)' },
+  degrade:     { v: 60,   min: 0,    max: 300, step: 5,    label: 'LONGUEUR DU DÉGRADÉ (px)' },
+  densite:     { v: .55,  min: 0,    max: 1,   step: .05,  label: 'DENSITÉ DU DÉGRADÉ' },
+  respiration: { v: .5,   min: 0,    max: 1,   step: .05,  label: 'RESPIRATION DU TEMPO' },
+};
+const NEG_AT = 10.0, NEG_LEN = .85, LOOP = 40;
+// logo : se forme lentement après le flash (10 → 17 s), vit (17 → 28 s), se dissout (28 → 34 s) ; la boucle repart à 40 s
+const LOGO_IN = [10.0, 17.0], LOGO_OUT = [28.0, 34.0], LOGO_SIZE = .62;
+const SIM_H = 720;                       // la matière est simulée à 720 px de haut au plus, puis agrandie : le flou du feedback le permet
+
+// ---------------- rendu ----------------
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
+document.body.prepend(renderer.domElement);
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.PlaneGeometry(2, 2);
+const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position, 1.); }';
+const NOISE = /* glsl */`
+float h13(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+10.);
+  return mix(mix(mix(h13(i), h13(i+vec3(1,0,0)), f.x), mix(h13(i+vec3(0,1,0)), h13(i+vec3(1,1,0)), f.x), f.y),
+             mix(mix(h13(i+vec3(0,0,1)), h13(i+vec3(1,0,1)), f.x), mix(h13(i+vec3(0,1,1)), h13(i+vec3(1,1,1)), f.x), f.y), f.z); }
+float fbm3(vec3 p){ float s = .5 * n3(p); p = p*2.02 + vec3(11.3, 7.1, 3.7); s += .25 * n3(p); p = p*2.02 + vec3(11.3, 7.1, 3.7); s += .125 * n3(p); return s / .875; }
+`;
+
+// passe 1 — la matière : l'image précédente est emportée par un flux et s'efface vers le blanc,
+// la membrane du moment s'y imprime. Cette mémoire donne les échos en gradins et les traînées.
+const simFrag = /* glsl */`
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D prev; uniform vec2 res; uniform float t, dt, taille, presence, vitesse, deformation, flux, trainee, epaisseur, degrade, densite, logoK, logoSize, pull;
+uniform sampler2D logoT;
+${NOISE}
+void main(){
+  vec2 asp = vec2(res.x / res.y, 1.);
+  // flux sans divergence (rotationnel d'un bruit lent) : étire et enroule sans tasser
+  vec2 q = vUv * asp * 1.1; float e = .02;
+  float pot = n3(vec3(q, t * .06)), px = n3(vec3(q + vec2(e, 0.), t * .06)), py = n3(vec3(q + vec2(0., e), t * .06));
+  vec2 curl = vec2(py - pot, -(px - pot)) / e;
+  float c = texture2D(prev, vUv - curl * flux * .006 * dt * 60. / asp).r;
+  c = mix(c, 1., 1. - exp(-trainee * dt * 60.));
+  // la forme : ligne de niveau d'un bruit déformé, le temps comme 3e dimension (naît, fusionne, se scinde)
+  vec2 p = (vUv - .5) * asp * taille;
+  // aspiration : avant et pendant la formation, la matière DÉJÀ en mouvement est tirée vers le centre
+  // (on lit le champ plus loin du centre que le pixel : ce qui est autour glisse vers le logo, en spirale,
+  // à un rythme inégal pour que ça coule plutôt que de zoomer)
+  float pr = pull * (.75 + .5 * n3(vec3(p * .4 + 2.7, t * .1)));
+  float ang = pull * .9 / (1. + length(p) * .8);
+  p = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * p * (1. + 1.25 * pr);
+  vec2 w = vec2(n3(vec3(p * .5, t * .05)), n3(vec3(p * .5 + 5.2, t * .05 + 3.1))) - .5;
+  float S = fbm3(vec3(p + w * deformation * 2., t * vitesse));
+  // présence : la matière n'existe que dans de grandes régions qui vont et viennent, le reste reste blanc
+  float m = smoothstep(1. - presence, 1. - presence + .18, n3(vec3(p * .35 + 9.1, t * .04)));
+  // le logo : sa distance au bord (texture) devient le champ ; la bascule avance par vagues, pas d'un bloc
+  // le logo est vu à travers une déformation lente et permanente (matière vivante) ; pendant la bascule
+  // cette déformation est énorme puis se relâche : des masses étirées se rejoignent et se posent dans la forme
+  vec2 lq = (vUv - .5) * asp / logoSize;
+  vec2 dw = vec2(fbm3(vec3(lq * 1.6, t * .12)), fbm3(vec3(lq * 1.6 + 7.7, t * .12 + 2.))) - .5;
+  float loose = (1. - logoK) * (1. - logoK);
+  vec2 lu = lq / (1. + .015 * sin(t * .9)) + .5 + dw * (.035 + .5 * loose);
+  float L = (lu.x > 0. && lu.x < 1. && lu.y > 0. && lu.y < 1.) ? texture2D(logoT, lu).r : 0.;
+  L += (n3(vec3(lq * 4., t * .25)) - .5) * .035;                          // la surface frémit
+    // bascule lente : le champ glisse vers celui du logo, par vagues, sur toute la durée de logoK
+  float kk = clamp(logoK * 1.3 - .2 * n3(vec3(lq * 1.5, t * .2)), 0., 1.); kk = kk * kk * (3. - 2. * kk);
+  S = mix(S, L, kk);
+  m = mix(m, 1., kk);
+  float sd = (S - .5) / max(fwidth(S), 1e-5);                           // distance signée au bord, en pixels (positive à l'intérieur)
+  float k = res.y / 720.;
+  float wpx = epaisseur * (.5 + n3(vec3(p * 1.3, t * .15))) * k;
+  float line = (1. - smoothstep(0., wpx + 2.2 * k, abs(sd))) * .75;           // trait doux, jamais noir pur
+  // dégradé : la forme se remplit d'une ombre qui part du bord net et se fond vers l'intérieur,
+  // sa longueur varie le long du contour pour que ça reste vivant
+  float len = max(1., degrade * k * (.4 + 1.2 * n3(vec3(p * .9 + 3.3, t * .1))));
+  float grad = sd > 0. ? exp(-sd / len) * densite : 0.;
+  float ink = max(line, grad) * m;
+  c = min(c, 1. - ink);
+  gl_FragColor = vec4(c, c, c, 1.);
+}`;
+
+// passe 2 — l'objectif : profondeur de champ (bande nette en diagonale), contraste, négatif, flash
+const outFrag = /* glsl */`
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D src; uniform vec2 res; uniform float t, flou, inv, flash;
+float h12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+void main(){
+  float focus = abs((vUv.y - .5) - .4 * (vUv.x - .5) - .1 * sin(t * .17));
+  float r = flou * mix(.3, 1., smoothstep(.05, .5, focus));            // un peu de flou partout, davantage hors de la bande nette
+  float c = texture2D(src, vUv).r;
+  {
+    float s = c * .5, wsum = .5;
+    for(int k = 0; k < 8; k++){
+      float a = float(k) * 2.39996, rr = sqrt((float(k) + .5) / 8.);
+      s += texture2D(src, vUv + vec2(cos(a), sin(a)) * rr * r * vec2(res.y / res.x, 1.)).r; wsum += 1.;
+    }
+    c = s / wsum;
+  }
+  c = mix(c, smoothstep(.0, 1., c), .5);                                 // contraste adouci : bords moins sombres
+  c = mix(c, 1. - c, inv);
+  c = mix(c, 1., flash);
+  c += (h12(gl_FragCoord.xy + fract(t * 7.) * 91.) - .5) * .015;
+  gl_FragColor = vec4(vec3(c), 1.);
+}`;
+
+const mkRT = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
+let rtA = mkRT(), rtB = mkRT();
+const logoTex = new THREE.TextureLoader().load('img/logo_sdf.png'); logoTex.minFilter = THREE.LinearFilter;
+const simU = { prev: { value: null }, res: { value: new THREE.Vector2() }, t: { value: 0 }, dt: { value: 1 / 60 },
+               logoT: { value: logoTex }, logoK: { value: 0 }, pull: { value: 0 }, logoSize: { value: LOGO_SIZE } };
+for (const k in P) simU[k] = { value: P[k].v };
+const outU = { src: { value: null }, res: { value: new THREE.Vector2() }, t: { value: 0 }, flou: { value: P.flou.v }, inv: { value: 0 }, flash: { value: 0 } };
+const simScene = new THREE.Scene(), outScene = new THREE.Scene();
+simScene.add(new THREE.Mesh(quad, new THREE.ShaderMaterial({ uniforms: simU, vertexShader: VERT, fragmentShader: simFrag, extensions: { derivatives: true } })));
+outScene.add(new THREE.Mesh(quad, new THREE.ShaderMaterial({ uniforms: outU, vertexShader: VERT, fragmentShader: outFrag })));
+
+function clearWhite() { for (const rt of [rtA, rtB]) { renderer.setRenderTarget(rt); renderer.setClearColor(0xffffff, 1); renderer.clear(); } renderer.setRenderTarget(null); }
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  const h = Math.min(SIM_H, Math.round(innerHeight * Math.min(1.5, devicePixelRatio))), w = Math.round(h * innerWidth / innerHeight);
+  rtA.setSize(w, h); rtB.setSize(w, h); simU.res.value.set(w, h); outU.res.value.set(innerWidth, innerHeight); clearWhite();
+}
+addEventListener('resize', resize); resize();
+
+// ---------------- panneau de réglages ----------------
+const panel = document.getElementById('panel');
+panel.innerHTML = Object.entries(P).map(([k, o]) =>
+  `<label>${o.label}<span class="v" id="v_${k}">${o.v}</span><input type="range" id="r_${k}" min="${o.min}" max="${o.max}" step="${o.step}" value="${o.v}"></label>`).join('');
+for (const k in P) document.getElementById('r_' + k).addEventListener('input', e => { P[k].v = +e.target.value; document.getElementById('v_' + k).textContent = P[k].v; });
+
+// ---------------- lecture ----------------
+let time = 0, simTime = 0, playing = true, last = performance.now(), fps = 60;
+const soft = (a, b, v) => { const x = Math.min(1, Math.max(0, (v - a) / (b - a))); return x * x * (3 - 2 * x); }; // plus régulier que le cubique : pas d'accélération brusque au milieu
+const out = (a, b, v) => { const x = Math.min(1, Math.max(0, (v - a) / (b - a))); return 1 - Math.pow(1 - x, 3); }; // démarre tout de suite, se pose lentement
+const ease = (a, b, v) => { const x = Math.min(1, Math.max(0, (v - a) / (b - a))); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const loopT = () => time % LOOP;
+addEventListener('keydown', e => {
+  if (e.code === 'Space') { playing = !playing; e.preventDefault(); }
+  if (e.key === 'n' || e.key === 'N') time = Math.floor(time / LOOP) * LOOP + NEG_AT - 3;   // saute juste avant le flash (on voit l'aspiration commencer)
+  if (e.key === 'r' || e.key === 'R') { time = simTime = 0; clearWhite(); }
+  if (e.key === 'h' || e.key === 'H') panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+});
+const phaseEl = document.getElementById('phase'), timeEl = document.getElementById('time');
+
+function step(dt) {
+  time += dt;
+  // tempo qui respire : la matière accélère, ralentit, presque s'arrête, repart — jamais une vitesse constante
+  const br = P.respiration.v, sp = 1 + br * (.75 * Math.sin(time * .23) * Math.sin(time * .113 + 1.3) + .25 * Math.sin(time * .61));
+  simTime += dt * Math.max(.15, sp);
+  const lt = loopT(); simU.logoK.value = out(LOGO_IN[0], LOGO_IN[1], lt) * (1 - soft(LOGO_OUT[0], LOGO_OUT[1], lt));
+  // l'aspiration commence juste avant le flash, puis se relâche pendant que le logo tient (invisible : tout est logo)
+  simU.pull.value = soft(NEG_AT - 2, NEG_AT + 3, lt) * (1 - soft(LOGO_IN[1] + 1, LOGO_OUT[0] - 1, lt));
+  simU.t.value = simTime; simU.dt.value = dt * Math.max(.15, sp);
+  for (const k in P) if (k in simU) simU[k].value = P[k].v;
+  simU.prev.value = rtA.texture; renderer.setRenderTarget(rtB); renderer.render(simScene, cam);
+  [rtA, rtB] = [rtB, rtA];
+}
+function present() {
+  const n = loopT() - NEG_AT;
+  let inv = n >= 0 && n < NEG_LEN ? 1 : 0;
+  if ((n > .32 && n < .38) || (n > .62 && n < .66)) inv = 0;
+  outU.inv.value = inv; outU.flash.value = n >= 0 ? Math.exp(-n * 22) : 0;
+  outU.t.value = time; outU.flou.value = P.flou.v; outU.src.value = rtA.texture;
+  renderer.setRenderTarget(null); renderer.render(outScene, cam);
+  return inv;
+}
+function frame(now) {
+  const rdt = Math.min(1 / 20, (now - last) / 1000); last = now;
+  fps += ((1 / Math.max(1e-3, (now - (frame.p || now - 16)) / 1000)) - fps) * .05; frame.p = now;
+  if (playing) step(rdt);                       // une seule passe de simulation par image
+  const inv = present();
+  const lt = loopT();
+  phaseEl.textContent = inv ? '02 NÉGATIF' : lt >= LOGO_IN[0] && lt < LOGO_OUT[1] ? '03 LOGO' : '01 MÉTABOLISME';
+  timeEl.textContent = time.toFixed(1) + ' s · ' + Math.round(fps) + ' IPS' + (playing ? '' : ' — PAUSE');
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+// mesure du coût GPU d'une image (console : await bench())
+window.bench = (n = 120) => { const gl = renderer.getContext(), px = new Uint8Array(4), t0 = performance.now();
+  for (let i = 0; i < n; i++) { step(1 / 60); present(); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  return ((performance.now() - t0) / n).toFixed(2) + ' ms / image'; };
+</script>
+</body>
+</html>

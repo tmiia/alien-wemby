@@ -1,0 +1,494 @@
+{
+ "_source": "Lecture faite par Claude (Opus 5.5) dans la session de création, au même schéma que read_photos.py. Relancer read_photos.py pour la refaire via l'API.",
+ "cri_noir": {
+  "action": "celebration",
+  "pose": null,
+  "emotion": "rage",
+  "intensite": 0.9,
+  "collectif": 0.1,
+  "adversaire": "LAC",
+  "adversaire_confiance": 0.6,
+  "maillot": "noir",
+  "contexte": "match",
+  "cadrage": "mi-corps",
+  "bbox": [
+   0.2,
+   0.06,
+   0.74,
+   0.93
+  ],
+  "lecture": "Le sujet hurle, poings serrés, seul au centre. Un adversaire en blanc et bleu recule derrière lui. Réaction de domination après une action décisive.",
+  "squelette": [
+   [
+    [
+     0.47,
+     0.14
+    ],
+    [
+     0.48,
+     0.3
+    ],
+    [
+     0.47,
+     0.5
+    ],
+    [
+     0.46,
+     0.68
+    ]
+   ],
+   [
+    [
+     0.36,
+     0.29
+    ],
+    [
+     0.33,
+     0.45
+    ],
+    [
+     0.37,
+     0.64
+    ]
+   ],
+   [
+    [
+     0.58,
+     0.28
+    ],
+    [
+     0.6,
+     0.45
+    ],
+    [
+     0.54,
+     0.67
+    ]
+   ],
+   [
+    [
+     0.42,
+     0.72
+    ],
+    [
+     0.32,
+     0.88
+    ]
+   ],
+   [
+    [
+     0.52,
+     0.72
+    ],
+    [
+     0.52,
+     0.86
+    ]
+   ],
+   [
+    [
+     0.38,
+     0.45
+    ],
+    [
+     0.56,
+     0.45
+    ]
+   ]
+  ]
+ },
+ "contre_kyrie": {
+  "action": "contre",
+  "pose": "contre",
+  "emotion": "concentration",
+  "intensite": 1.0,
+  "collectif": 0.0,
+  "adversaire": "DAL",
+  "adversaire_confiance": 0.95,
+  "maillot": "blanc",
+  "contexte": "match",
+  "cadrage": "plein-pied",
+  "bbox": [
+   0.21,
+   0.04,
+   0.63,
+   0.96
+  ],
+  "lecture": "Extension complète sur un tir extérieur : la main atteint le ballon au sommet de sa trajectoire, loin du cercle. Le tireur porte le 11 de Dallas."
+ },
+ "poste_edwards": {
+  "action": "poste",
+  "pose": "tir",
+  "emotion": "concentration",
+  "intensite": 0.55,
+  "collectif": 0.0,
+  "adversaire": "MIN",
+  "adversaire_confiance": 0.9,
+  "maillot": "gris",
+  "contexte": "match",
+  "cadrage": "plein-pied",
+  "bbox": [
+   0.17,
+   0.1,
+   0.63,
+   0.97
+  ],
+  "lecture": "Ballon tenu à bout de bras, hors de portée du défenseur de Minnesota qui le pousse. Le sujet joue au-dessus du contact au lieu de le subir."
+ },
+ "bras_ouverts": {
+  "action": "posture",
+  "pose": null,
+  "emotion": "domination",
+  "intensite": 0.7,
+  "collectif": 0.0,
+  "adversaire": null,
+  "adversaire_confiance": 0.0,
+  "maillot": "noir",
+  "contexte": "match",
+  "cadrage": "dos",
+  "bbox": [
+   0.01,
+   0.08,
+   0.97,
+   1.0
+  ],
+  "lecture": "De dos, bras écartés sur toute la largeur du cadre, face au public. Geste d'appel ou de défi : le match lui appartient.",
+  "squelette": [
+   [
+    [
+     0.5,
+     0.24
+    ],
+    [
+     0.5,
+     0.6
+    ],
+    [
+     0.5,
+     0.97
+    ]
+   ],
+   [
+    [
+     0.41,
+     0.46
+    ],
+    [
+     0.22,
+     0.48
+    ],
+    [
+     0.1,
+     0.4
+    ],
+    [
+     0.04,
+     0.34
+    ]
+   ],
+   [
+    [
+     0.59,
+     0.46
+    ],
+    [
+     0.7,
+     0.43
+    ],
+    [
+     0.83,
+     0.31
+    ],
+    [
+     0.9,
+     0.2
+    ]
+   ]
+  ],
+  "zones": [
+   [
+    [
+     0.42,
+     0.43
+    ],
+    [
+     0.58,
+     0.43
+    ],
+    [
+     0.59,
+     1
+    ],
+    [
+     0.41,
+     1
+    ]
+   ]
+  ],
+  "fond": [
+   [
+    [
+     0.58,
+     0.31
+    ],
+    [
+     0.72,
+     0.33
+    ]
+   ],
+   [
+    [
+     0.42,
+     0.33
+    ],
+    [
+     0.25,
+     0.39
+    ],
+    [
+     0.12,
+     0.3
+    ]
+   ],
+   [
+    [
+     0.6,
+     0.6
+    ],
+    [
+     0.8,
+     0.6
+    ]
+   ],
+   [
+    [
+     0.4,
+     0.6
+    ],
+    [
+     0.2,
+     0.6
+    ]
+   ]
+  ]
+ },
+ "dos_nb": {
+  "action": "posture",
+  "pose": null,
+  "emotion": "recueillement",
+  "intensite": 0.3,
+  "collectif": 0.0,
+  "adversaire": null,
+  "adversaire_confiance": 0.0,
+  "maillot": "noir",
+  "contexte": "match",
+  "cadrage": "dos",
+  "bbox": [
+   0.02,
+   0.38,
+   1.0,
+   1.0
+  ],
+  "lecture": "Noir et blanc, tête baissée, de dos dans l'obscurité. Aucune célébration. Image d'un soir sans victoire, ou d'un sujet qui se referme.",
+  "squelette": [
+   [
+    [
+     0.5,
+     0.46
+    ],
+    [
+     0.5,
+     0.6
+    ]
+   ],
+   [
+    [
+     0.12,
+     0.7
+    ],
+    [
+     0.08,
+     0.88
+    ]
+   ],
+   [
+    [
+     0.85,
+     0.76
+    ],
+    [
+     0.87,
+     0.98
+    ]
+   ]
+  ],
+  "zones": [
+   [
+    [
+     0.18,
+     0.66
+    ],
+    [
+     0.5,
+     0.585
+    ],
+    [
+     0.77,
+     0.64
+    ],
+    [
+     0.78,
+     1
+    ],
+    [
+     0.18,
+     1
+    ]
+   ]
+  ]
+ },
+ "equipe_cri": {
+  "action": "celebration",
+  "pose": null,
+  "emotion": "joie",
+  "intensite": 0.95,
+  "collectif": 0.9,
+  "adversaire": null,
+  "adversaire_confiance": 0.0,
+  "maillot": "gris",
+  "contexte": "match",
+  "cadrage": "mi-corps",
+  "bbox": [
+   0.02,
+   0.08,
+   0.98,
+   1.0
+  ],
+  "lecture": "Le sujet tire sur son maillot, entouré de quatre coéquipiers qui l'agrippent en criant. Célébration de groupe, typique d'une fin de match serrée."
+ },
+ "dunk_vide": {
+  "action": "dunk",
+  "pose": "dunk",
+  "emotion": "calme",
+  "intensite": 0.35,
+  "collectif": 0.0,
+  "adversaire": null,
+  "adversaire_confiance": 0.0,
+  "maillot": "blanc",
+  "contexte": "echauffement",
+  "cadrage": "mi-corps",
+  "bbox": [
+   0.29,
+   0.12,
+   0.76,
+   1.0
+  ],
+  "lecture": "Dunk de dos dans une salle vide, écrans d'accueil allumés. Aucun défenseur : échauffement. Le geste est banal pour le sujet."
+ },
+ "tir_celtics": {
+  "action": "tir",
+  "pose": "tir",
+  "emotion": "concentration",
+  "intensite": 0.65,
+  "collectif": 0.0,
+  "adversaire": "BOS",
+  "adversaire_confiance": 0.95,
+  "maillot": "noir",
+  "contexte": "match",
+  "cadrage": "plein-pied",
+  "bbox": [
+   0.41,
+   0.07,
+   0.66,
+   1.0
+  ],
+  "lecture": "Tir en suspension, point de relâche au-dessus de la main tendue du défenseur de Boston. Le contre est physiquement impossible.",
+  "squelette": [
+   [
+    [
+     0.54,
+     0.37
+    ],
+    [
+     0.54,
+     0.55
+    ],
+    [
+     0.54,
+     0.75
+    ],
+    [
+     0.53,
+     0.98
+    ]
+   ],
+   [
+    [
+     0.49,
+     0.42
+    ],
+    [
+     0.46,
+     0.26
+    ],
+    [
+     0.47,
+     0.14
+    ]
+   ],
+   [
+    [
+     0.6,
+     0.42
+    ],
+    [
+     0.58,
+     0.26
+    ],
+    [
+     0.54,
+     0.14
+    ]
+   ],
+   [
+    [
+     0.47,
+     0.75
+    ],
+    [
+     0.61,
+     0.75
+    ]
+   ],
+   [
+    [
+     0.48,
+     0.62
+    ],
+    [
+     0.6,
+     0.62
+    ]
+   ]
+  ]
+ },
+ "dunk_suns": {
+  "action": "dunk",
+  "pose": "dunk",
+  "emotion": "rage",
+  "intensite": 0.95,
+  "collectif": 0.0,
+  "adversaire": "PHX",
+  "adversaire_confiance": 0.95,
+  "maillot": "blanc",
+  "contexte": "match",
+  "cadrage": "plein-pied",
+  "bbox": [
+   0.21,
+   0.04,
+   0.6,
+   1.0
+  ],
+  "lecture": "Suspendu au cercle après un dunk, il crie. Le 22 de Phoenix regarde la scène sans intervenir."
+ }
+}

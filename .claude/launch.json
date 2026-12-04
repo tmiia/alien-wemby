@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "alien-poc", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "8051", "--directory", "v1-poc/alien"], "port": 8051 },
+    { "name": "alien-v2", "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe", "runtimeArgs": ["v2/node_modules/astro/bin/astro.mjs", "dev", "--root", "v2", "--port", "4321"], "port": 4321 },
+    { "name": "alien-esquisses", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "8052", "--directory", "v2/_esquisses"], "port": 8052 }
+  ]
+}
