@@ -56,6 +56,11 @@ export const timeline = {
   ambientPace: 0.3,
   /** la touche N saute un peu avant le flash, pour voir l'aspiration commencer */
   jumpLead: 3,
+  /**
+   * au retour depuis la page evidence, l'intro est passée : l'accueil reprend à ce moment,
+   * où tout est en place (logo posé, tracker et texte affichés, cellules éparses autour)
+   */
+  returnAt: FLASH + 16,
 };
 
 export const logo = {

@@ -94,6 +94,18 @@ export default class Metabolism {
     this.clear();
   }
 
+  /**
+   * Compile le shader sans bloquer la page (en parallèle quand le GPU le permet) :
+   * compilé au premier rendu, il gèlerait l'écran ~100 ms. On compile pour la cible où il dessine.
+   */
+  compile(): Promise<unknown> {
+    const { renderer, camera } = this.experience;
+    renderer.instance.setRenderTarget(this.write);
+    const done = renderer.instance.compileAsync(this.scene, camera.instance);
+    renderer.instance.setRenderTarget(null);
+    return done;
+  }
+
   /** Repart d'une page blanche. */
   clear(): void {
     const renderer = this.experience.renderer.instance;

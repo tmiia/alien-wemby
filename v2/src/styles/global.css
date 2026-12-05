@@ -3,6 +3,8 @@
  * Fichiers dans public/fonts/ : réduits aux caractères latins (pyftsubset, ~25 Ko chacun).
  * La version installée sur la machine du visiteur passe en premier (macOS / iOS l'ont d'origine).
  */
+@import './transitions.css';
+
 @font-face {
   font-family: 'ALIEN Sans';
   font-weight: 400;

@@ -1,0 +1,48 @@
+/*
+ * Transitions entre les pages (View Transitions entre documents : Chrome, Edge, Safari 18.2+ ;
+ * ailleurs, la page change simplement). Chaque page décrit comment elle arrive :
+ * - evidence monte du bas par-dessus l'accueil, qui recule un peu (pages/evidence.astro) ;
+ * - au retour, evidence redescend et découvre l'accueil (pages/index.astro).
+ */
+@view-transition {
+  navigation: auto;
+}
+
+/* pas de fondu enchaîné par défaut (il additionne les deux images) : une page passe par-dessus l'autre */
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation-duration: 1.1s;
+  animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+  animation-fill-mode: both;
+}
+
+@keyframes alien-rise-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes alien-sink-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes alien-step-back {
+  to {
+    transform: translateY(-12%);
+    filter: brightness(0.92);
+  }
+}
+@keyframes alien-step-forward {
+  from {
+    transform: translateY(-12%);
+    filter: brightness(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01s;
+  }
+}

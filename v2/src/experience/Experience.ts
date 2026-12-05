@@ -8,8 +8,11 @@ import Controls from './Controls';
 import Renderer from './Renderer';
 import Timeline from './Timeline';
 import World from './World/World';
-import { STATUS_EVENT, type ExperienceStatus } from './status';
-import { calibration } from './config';
+import { RETURN_KEY, STATUS_EVENT, type ExperienceStatus } from './status';
+import { calibration, timeline as T } from './config';
+
+/** le niveau de qualité trouvé par la mesure du GPU, gardé pour la durée de l'onglet */
+const QUALITY_KEY = 'alien:quality';
 
 declare global {
   interface Window {
@@ -37,6 +40,8 @@ export default class Experience {
   readonly world: World;
 
   private resizeTimer = 0;
+  /** le niveau de qualité est choisi : l'intro peut commencer (la mesure gèle la page, elle doit tomber avant) */
+  private calibrated = false;
 
   static start(canvas: HTMLCanvasElement): Experience {
     return (Experience.instance ??= new Experience(canvas));
@@ -47,9 +52,24 @@ export default class Experience {
     this.controls = new Controls(this.timeline);
     this.world = new World(this);
 
+    // de retour depuis la page evidence : on a déjà vu l'intro, l'accueil reprend tout de suite dans son état final
+    if (Experience.returningFromEvidence()) {
+      const t = this.timeline;
+      t.time = t.simTime = t.cellTime = T.returnAt;
+      t.update(0);
+    }
+
     // on mesure une fois la page entièrement chargée et deux images affichées : avant, le navigateur
-    // est encore occupé (polices, scripts) et la mesure serait trop pessimiste
-    this.resources.on('ready', () => {
+    // est encore occupé (polices, scripts) et la mesure serait trop pessimiste.
+    // La mesure bloque la page près d'une seconde : on ne la fait qu'une fois par onglet, et on reprend
+    // ensuite le niveau trouvé (retour depuis evidence, rechargement), sans quoi l'accueil saccade en arrivant
+    void this.world.whenReady.then(() => {
+      const known = sessionStorage.getItem(QUALITY_KEY);
+      if (known !== null) {
+        this.quality.set(Number(known));
+        this.calibrated = true;
+        return;
+      }
       const afterLoad = () => requestAnimationFrame(() => requestAnimationFrame(() => this.calibrate()));
       if (document.readyState === 'complete') afterLoad();
       else window.addEventListener('load', afterLoad, { once: true });
@@ -65,14 +85,37 @@ export default class Experience {
     window.experience = this;
   }
 
+  /**
+   * On revient de la page evidence par son lien « Close » (ou Échap), ou par le bouton retour du navigateur.
+   * Toute autre arrivée (adresse tapée, rechargement, lien extérieur) rejoue l'intro.
+   */
+  private static returningFromEvidence(): boolean {
+    // « Close » et Échap le notent juste avant de partir (voir pages/evidence.astro) ; la note ne sert qu'une fois
+    const closed = sessionStorage.getItem(RETURN_KEY) !== null;
+    sessionStorage.removeItem(RETURN_KEY);
+    const entry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (entry?.type === 'reload') return false;
+    if (closed) return true;
+    // retour arrière depuis evidence : l'API Navigation dit d'où l'on vient
+    if (entry?.type !== 'back_forward') return false;
+    const navigation = (window as unknown as { navigation?: { activation?: { from?: { url?: string } | null } } }).navigation;
+    const from = navigation?.activation?.from?.url ?? document.referrer;
+    try {
+      return new URL(from).origin === window.location.origin && new URL(from).pathname.startsWith('/evidence');
+    } catch {
+      return false;
+    }
+  }
+
   private resize(): void {
     this.renderer.resize();
     this.world.resize();
   }
 
   private update(): void {
-    // l'intro ne démarre qu'une fois la matière prête : avant, la page reste blanche et le temps ne compte pas
-    this.timeline.update(this.world.ready ? this.time.delta : 0);
+    // l'intro ne démarre qu'une fois la matière prête et la qualité choisie :
+    // avant, la page reste blanche et le temps ne compte pas
+    this.timeline.update(this.world.ready && this.calibrated ? this.time.delta : 0);
     this.world.update();
     this.publishStatus();
   }
@@ -117,6 +160,8 @@ export default class Experience {
     t.update(0);
     this.world.clear();
     this.world.update(); // redessine tout de suite l'écran, pour ne jamais montrer une image de la mesure
+    sessionStorage.setItem(QUALITY_KEY, String(this.quality.level));
+    this.calibrated = true;
     console.info(`[qualité] « ${this.quality.current.label} » : ${cost.toFixed(1)} ms par image au moment le plus coûteux`);
   }
 

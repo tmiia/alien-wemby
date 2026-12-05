@@ -9,6 +9,11 @@ export default class World {
   private readonly geometry = new PlaneGeometry(2, 2);
   private metabolism: Metabolism | null = null;
   private postProcess: PostProcess | null = null;
+  /** les shaders sont compilés : la matière peut commencer */
+  private compiled = false;
+  private markReady!: () => void;
+  /** résolue quand la matière est prête (ressources chargées, shaders compilés) */
+  readonly whenReady = new Promise<void>((resolve) => (this.markReady = resolve));
 
   constructor(private readonly experience: Experience) {
     experience.resources.on('ready', () => this.build());
@@ -18,6 +23,13 @@ export default class World {
   private build(): void {
     this.metabolism = new Metabolism(this.experience, this.geometry, this.experience.resources.get('logoSdf'));
     this.postProcess = new PostProcess(this.experience, this.geometry);
+    // tant que les shaders compilent, la page reste blanche et le temps de l'intro ne compte pas
+    Promise.all([this.metabolism.compile(), this.postProcess.compile()])
+      .catch((error) => console.warn('Compilation des shaders en direct (repli)', error))
+      .finally(() => {
+        this.compiled = true;
+        this.markReady();
+      });
     this.setupDebug();
   }
 
@@ -64,7 +76,7 @@ export default class World {
   }
 
   get ready(): boolean {
-    return this.metabolism !== null;
+    return this.metabolism !== null && this.compiled;
   }
 
   /** La matière repart d'une page blanche. */
@@ -78,7 +90,7 @@ export default class World {
   }
 
   update(): void {
-    if (!this.metabolism || !this.postProcess) return;
+    if (!this.ready || !this.metabolism || !this.postProcess) return;
     this.metabolism.update();
     this.postProcess.update(this.metabolism.texture);
   }

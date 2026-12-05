@@ -31,6 +31,13 @@ export default class PostProcess {
     this.uniforms.uResolution.value.set(this.experience.sizes.width, this.experience.sizes.height);
   }
 
+  /** Compile le shader sans bloquer la page (voir Metabolism.compile) ; il dessine à l'écran. */
+  compile(): Promise<unknown> {
+    const { renderer, camera } = this.experience;
+    renderer.instance.setRenderTarget(null);
+    return renderer.instance.compileAsync(this.scene, camera.instance);
+  }
+
   update(source: Texture): void {
     const { timeline, renderer, camera } = this.experience;
     const u = this.uniforms;

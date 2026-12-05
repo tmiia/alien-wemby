@@ -21,6 +21,17 @@ import Hud from '../components/Hud.astro';
   <Hud />
 </BaseLayout>
 
+<style is:global>
+  /* retour depuis evidence : elle redescend et découvre l'accueil, qui revient à sa place (styles/transitions.css) */
+  ::view-transition-old(root) {
+    z-index: 1;
+    animation-name: alien-sink-out;
+  }
+  ::view-transition-new(root) {
+    animation-name: alien-step-forward;
+  }
+</style>
+
 <style>
   /* en absolute (pas fixed) : pas de contexte d'empilement, la narration peut se mélanger (difference) à l'animation */
   .page {
