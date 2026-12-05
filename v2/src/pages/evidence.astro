@@ -5,10 +5,12 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { dotted, matchup, number, recent, tierOf, tiers } from '../content/posters';
 
-// les 20 derniers matchs, le plus récent d'abord ; les filtres ne proposent que les classes présentes
+// les 20 derniers matchs, le plus récent d'abord ; le filtre ne propose que les classes présentes
 const ordered = recent;
-const counts = tiers.map((_, i) => ordered.filter((p) => p.tier === i).length);
 const shown = String(ordered.length).padStart(3, '0');
+const classes = tiers
+  .map((tier, n) => ({ tier, n, count: ordered.filter((p) => p.tier === n).length }))
+  .filter((c) => c.tier && c.count > 0);
 ---
 
 <BaseLayout title="ALIEN — Evidence" description="ALIEN — every game of Victor Wembanyama, classified by an AI trained on human 7-footers.">
@@ -37,7 +39,6 @@ const shown = String(ordered.length).padStart(3, '0');
 
     <header class="bar">
       <a class="home" href="/">ALIEN</a>
-      <span class="where">Dossier W-01 — Evidence</span>
       <a class="close" href="/" aria-label="Close the evidence">Close ✕</a>
     </header>
 
@@ -50,21 +51,19 @@ const shown = String(ordered.length).padStart(3, '0');
       <div data-reading></div>
     </aside>
 
+    <!-- le filtre : la liste des classes, à gauche au milieu ; les classes non choisies restent grisées -->
+    <nav class="classes" aria-label="Filter by class">
+      <button type="button" data-filter="0" aria-pressed="true">Last {ordered.length} games</button>
+      {
+        classes.map((c) => (
+          <button type="button" data-filter={c.n} aria-pressed="false" aria-label={`${c.tier!.name}, ${c.count} games`}>
+            {c.tier!.name}
+          </button>
+        ))
+      }
+    </nav>
+
     <footer class="foot">
-      <div class="filters" role="group" aria-label="Filter by class">
-        <button type="button" data-filter="0" aria-pressed="true">Last {ordered.length} games</button>
-        {
-          tiers.slice(1).map(
-            (tier, i) =>
-              counts[i + 1]! > 0 && (
-                <button type="button" data-filter={i + 1} aria-pressed="false">
-                  {tier!.n} {tier!.name} <span>{counts[i + 1]}</span>
-                </button>
-              ),
-          )
-        }
-      </div>
-      <p class="hint" data-hint>Drag to turn · Click a poster</p>
       <p class="count" data-count>{shown}</p>
     </footer>
 
@@ -125,7 +124,7 @@ const shown = String(ordered.length).padStart(3, '0');
     right: 0;
     z-index: 2;
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: 1fr 1fr;
     align-items: center;
     padding: 22px 24px 14px;
     font: 500 10px / 1.5 var(--font-mono);
@@ -223,43 +222,44 @@ const shown = String(ordered.length).padStart(3, '0');
   [data-state='open'] .foot {
     opacity: 0;
   }
-  .filters {
+  /* le filtre : une liste discrète à gauche, au milieu ; la classe choisie en noir, les autres grisées */
+  .classes {
+    position: absolute;
+    left: 24px;
+    top: 50%;
+    z-index: 2;
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px 14px;
-    pointer-events: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    transform: translateY(-50%);
+    transition: opacity 0.6s;
   }
-  .filters button {
+  [data-state='open'] .classes {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .classes button {
     padding: 0;
     border: 0;
     background: none;
-    color: #111;
-    font: 400 9px / 1.4 var(--font-mono);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    color: #b4b4b4;
+    font: 400 13px / 1.2 var(--font-sans);
+    letter-spacing: 0;
+    text-transform: none;
     cursor: pointer;
-    opacity: 0.45;
-    transition: opacity 0.3s;
+    transition: color 0.3s;
   }
-  .filters button span {
-    opacity: 0.6;
+  .classes button:hover,
+  .classes button:focus-visible {
+    color: #6a6a6a;
+    outline: none;
   }
-  .filters button:hover,
-  .filters button:focus-visible,
-  .filters button[aria-pressed='true'] {
-    opacity: 1;
-  }
-  .filters button[aria-pressed='true'] {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .hint {
-    margin: 0;
-    font: 400 9px / 1 var(--font-mono);
-    letter-spacing: 0.12em;
-    opacity: 0.45;
+  .classes button[aria-pressed='true'] {
+    color: #111;
   }
   .count {
+    grid-column: 3;
     justify-self: end;
     margin: 0;
     font: 500 10px / 1 var(--font-mono);
@@ -281,10 +281,6 @@ const shown = String(ordered.length).padStart(3, '0');
   @media (max-width: 820px), (orientation: portrait) {
     .bar {
       padding: 16px 16px 12px;
-      grid-template-columns: 1fr 1fr;
-    }
-    .bar .where {
-      display: none;
     }
     .reading {
       top: auto;
@@ -299,8 +295,15 @@ const shown = String(ordered.length).padStart(3, '0');
       right: 16px;
       grid-template-columns: 1fr auto;
     }
-    .hint {
-      display: none;
+    .count {
+      grid-column: 2;
+    }
+    .classes {
+      left: 16px;
+      gap: 10px;
+    }
+    .classes button {
+      font-size: 12px;
     }
   }
 
@@ -453,7 +456,7 @@ const shown = String(ordered.length).padStart(3, '0');
     link.addEventListener('click', () => sessionStorage.setItem(RETURN_KEY, ''));
   }
 
-  // filtres par classe : les autres posters pâlissent dans le nuage
+  // le filtre : une classe de la liste (les autres posters pâlissent dans le nuage)
   const filters = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
   for (const button of filters) {
     button.addEventListener('click', () => {

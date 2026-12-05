@@ -24,7 +24,7 @@ export const body =
   'The model learned from 1,383 games played by 24 other centers standing 7′0″ or taller: ' +
   'points above expectation on offense, blocks and points prevented on defense. ' +
   'For each of Victor’s games, it estimates the chance that a human big does as well on both ends, the same night. ' +
-  'On a typical night: 1 in 182. The model calls it an anomaly.';
+  'On a typical night: 1 in 182. The model calls it suspicious.';
 
 /** colonne de gauche : le sujet */
 export const subject = [

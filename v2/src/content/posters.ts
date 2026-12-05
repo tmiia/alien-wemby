@@ -18,14 +18,14 @@ export const latest = posters.reduce((a, b) => (b.date > a.date ? b : a));
 export const RECENT = 20;
 export const recent = [...posters].sort((a, b) => b.date.localeCompare(a.date)).slice(0, RECENT);
 
-/** les cinq classes du modèle, de la plus humaine à la moins humaine */
+/** les cinq classes du modèle, de la plus humaine à la moins humaine (de « Human » à « Alien ») */
 export const tiers = [
   null,
-  { n: 'I', name: 'Observation', stamp: 'Observed', tag: 'Behaviour compatible with a human' },
-  { n: 'II', name: 'Anomaly', stamp: 'Anomaly', tag: 'Less than 1 chance in 100' },
-  { n: 'III', name: 'Phenomenon', stamp: 'Phenomenon', tag: 'Less than 1 chance in 1,000' },
-  { n: 'IV', name: 'Encounter', stamp: 'Encounter', tag: 'Less than 1 chance in 100,000' },
-  { n: 'V', name: 'Off the chart', stamp: 'Contact confirmed', tag: 'Beyond what the model can measure' },
+  { n: 'I', name: 'Human', tag: 'Behaviour compatible with a human' },
+  { n: 'II', name: 'Suspicious', tag: 'Less than 1 chance in 100' },
+  { n: 'III', name: 'Strange', tag: 'Less than 1 chance in 1,000' },
+  { n: 'IV', name: 'Unreal', tag: 'Less than 1 chance in 100,000' },
+  { n: 'V', name: 'Alien', tag: 'Beyond what the model can measure' },
 ] as const;
 
 export const tierOf = (p: Poster) => tiers[p.tier]!;
