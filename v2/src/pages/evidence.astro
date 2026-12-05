@@ -20,10 +20,16 @@ const shown = String(ordered.length).padStart(3, '0');
     <script is:inline>
       addEventListener('pagereveal', (event) => (window.alienArrival = event.viewTransition ? event.viewTransition.finished : null), { once: true });
     </script>
-    <!-- la police des posters (les cartes du v1), chargée comme dans le v1 -->
+    <!--
+      les polices des posters : Archivo (capitales larges et grasses, jusqu'à 125 % de largeur), Homemade Apple
+      (l'écriture au marqueur), IBM Plex Mono (les références)
+    -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,800..900&family=Homemade+Apple&family=IBM+Plex+Mono:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
   </Fragment>
 
   <div class="evidence-page" data-state="cloud">

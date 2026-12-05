@@ -1,7 +1,8 @@
 """Exporte les cartes du v1 (alien/data.js + alien/img/photos.js) pour les posters de la page evidence de la v2 :
 - ../v2/src/data/posters.json : une entrée par match (stats, classe, paniers, contres, gouttes du shader, photo) ;
-- ../v2/public/evidence/*.webp : les photos détourées, telles quelles (couleur, taille d'origine), en webp.
-Les posters sont rendus exactement comme les cartes du v1 (même shader, même étiquette) : voir v2/src/evidence/.
+- ../v2/public/evidence/*.webp : les photos des matchs, entières (sans détourage : le poster les pose dans un cadre),
+  en couleur (le shader les passe en noir et blanc), réduites à 1100 px de côté.
+Les posters reprennent la matière des cartes du v1 (même shader), dans une mise en page d'affiche : voir v2/src/evidence/.
 
 Coordonnées du terrain : celles de la NBA (LOC_X / LOC_Y), en dixièmes de pied, le cercle en (0, 0).
 """
@@ -11,6 +12,8 @@ from PIL import Image
 ALIEN = "alien"
 OUT_JSON = os.path.join("..", "v2", "src", "data", "posters.json")
 OUT_IMG = os.path.join("..", "v2", "public", "evidence")
+SOURCES = os.path.join("sources", "match")   # les photos d'origine, avec leur fond
+PHOTO_SIDE = 1100
 
 
 def load_js(path):
@@ -21,15 +24,16 @@ def load_js(path):
 data = load_js(os.path.join(ALIEN, "data.js"))
 photos = load_js(os.path.join(ALIEN, "img", "photos.js"))
 
-# --- photos : celles des cartes, sans retouche (le shader les passe lui-même en bichromie)
+# --- photos : les originaux des photos des cartes, entiers (les détourages du v1 étaient trop approximatifs)
 os.makedirs(OUT_IMG, exist_ok=True)
 for old in os.listdir(OUT_IMG):
     os.remove(os.path.join(OUT_IMG, old))
 used = sorted({p["ph"] for p in photos["cards"].values()})
 sizes = {}
 for name in used:
-    im = Image.open(os.path.join(ALIEN, "img", photos["img"][name])).convert("RGBA")
-    im.save(os.path.join(OUT_IMG, f"{name}.webp"), "WEBP", quality=92, method=6, exact=True)
+    im = Image.open(os.path.join(SOURCES, f"{name}.png")).convert("RGB")
+    im.thumbnail((PHOTO_SIDE, PHOTO_SIDE), Image.LANCZOS)
+    im.save(os.path.join(OUT_IMG, f"{name}.webp"), "WEBP", quality=86, method=6)
     sizes[name] = list(im.size)
 
 # --- les cartes

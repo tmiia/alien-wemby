@@ -16,6 +16,7 @@ import {
 import { CardSet, Painter, type Card } from './CardRenderer';
 import { PAPER_VERT, paperFrag, sheet } from './looks';
 import SheetMotion from './SheetMotion';
+import { PAPER } from './layout';
 import { clamp01, easeInOut, easeOut } from '../utils/motion';
 import type { Poster } from '../content/posters';
 
@@ -61,7 +62,7 @@ const cloudVert = /* glsl */ `
   uniform vec2 uTile;
   uniform float uAspect;
   uniform float uTime;
-  varying vec2 vUv;
+  varying vec2 vUv, vLocal;
   varying float vDev, vFade, vFog, vShade;
   // survolé, le poster ondule doucement : une petite vague qui descend la feuille (la traction par le haut,
   // elle, est réservée au poster ouvert)
@@ -77,6 +78,7 @@ const cloudVert = /* glsl */ `
     vec4 mv = center + vec4(b.xyz * aPos.w, 0.);
     gl_Position = projectionMatrix * mv;
     vUv = aTile + uv * uTile;
+    vLocal = uv;
     vDev = aDev;
     vFade = aFade;
     // les posters du fond se fondent un peu dans le blanc : la profondeur se lit sans ombre
@@ -86,11 +88,13 @@ const cloudVert = /* glsl */ `
 const cloudFrag = /* glsl */ `
   uniform sampler2D uAtlas;
   uniform float uDim;
-  varying vec2 vUv;
+  varying vec2 vUv, vLocal;
   varying float vDev, vFade, vFog, vShade;
   void main(){
-    vec3 paper = vec3(.90, .87, .82); // le papier vierge du v1, avant développement
+    vec3 paper = vec3(${PAPER.map((c) => (c / 255).toFixed(4)).join(', ')}); // le papier vierge, avant impression
     vec3 col = mix(paper, texture2D(uAtlas, vUv).rgb, vDev);
+    // un bord à peine plus sombre : la feuille se détache du fond blanc
+    col *= 1. - .1*smoothstep(.47, .5, max(abs(vLocal.x - .5), abs(vLocal.y - .5)));
     col *= 1. + vShade*.3;            // la lumière glisse sur les vagues du poster survolé
     col += max(vShade, 0.)*.05;
     float white = max(max(vFog * .42, vFade * .9), uDim);
@@ -232,8 +236,9 @@ export class Gallery {
       minFilter: LinearMipmapLinearFilter,
       anisotropy: 4,
     });
-    this.atlasPainter = new Painter(this.renderer, 240);
-    this.livePainter = new Painter(this.renderer, 480);
+    // la lave aux proportions du cadre de l'affiche : assez fine pour le poster ouvert, légère pour les miniatures
+    this.atlasPainter = new Painter(this.renderer, 320);
+    this.livePainter = new Painter(this.renderer, 640);
 
     // assez de sommets pour que le poster survolé ondule (20 posters : quelques milliers de sommets en tout)
     const plane = new PlaneGeometry(1, 1, 10, 14);
