@@ -7,8 +7,14 @@ import { timeline } from '../experience/config';
  * saisons régulières 2025-26 et 2026-27, données publiques NBA.
  */
 
-/** moment d'apparition (s), juste après que « him. » s'est effacé */
-export const appearAt = timeline.negativeAt + 7.4;
+/**
+ * moment d'apparition (s), quand « him. » finit de s'effacer ; le tracker a commencé 1,6 s plus tôt
+ * et continue de se dessiner pendant que le texte arrive
+ */
+export const appearAt = timeline.negativeAt + 7.6;
+
+/** numéro du dossier, au-dessus du texte principal */
+export const issue = '[N°01]';
 
 export const headline =
   'We trained an AI on every 7-footer in the NBA and taught it what a human performance looks like. ' +

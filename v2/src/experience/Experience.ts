@@ -71,7 +71,8 @@ export default class Experience {
   }
 
   private update(): void {
-    this.timeline.update(this.time.delta);
+    // l'intro ne démarre qu'une fois la matière prête : avant, la page reste blanche et le temps ne compte pas
+    this.timeline.update(this.world.ready ? this.time.delta : 0);
     this.world.update();
     this.publishStatus();
   }

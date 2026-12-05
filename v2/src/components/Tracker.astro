@@ -1,0 +1,208 @@
+---
+// Le tracker du dernier match : la raquette couchée sur le côté gauche du logo, les tirs et contres reliés
+// dans l'ordre du match, en partie cachée derrière le logo. Le dessin est dans src/tracker/Tracker.ts.
+// Le bouton mène aux posters des cartes (page à venir).
+import game from '../data/last-game.json';
+
+const caption = 'Extract the evidence';
+const date = game.date.split('-').reverse().join('.');
+const match = `Last game · ${date} · SAS ${game.score[0]}—${game.score[1]} ${game.opponent} · ${game.pts} pts · ${game.fgm}/${game.fga} FG`;
+---
+
+<svg class="tracker" data-tracker aria-hidden="true"></svg>
+<a class="evidence" href="/evidence" data-evidence aria-label={caption}>
+  <span class="evidence-caption" data-caption={caption}>{caption}</span>
+  <span class="evidence-match">{match}</span>
+</a>
+
+<style>
+  .tracker {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    opacity: 0;
+    pointer-events: none;
+    user-select: none;
+    color: #111;
+    /* derrière le logo : le masque retire la forme du logo (posée en JS au bon endroit) */
+    mask-repeat: no-repeat;
+    mask-composite: exclude;
+    -webkit-mask-composite: xor;
+  }
+
+  .tracker :global(path),
+  .tracker :global(circle),
+  .tracker :global(rect) {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 0.6;
+    vector-effect: non-scaling-stroke;
+  }
+  .tracker :global(.grid path) {
+    stroke-width: 0.5;
+    stroke-dasharray: 1 4;
+    stroke-opacity: 0.35;
+  }
+  .tracker :global(.rings path) {
+    stroke-opacity: 0.28;
+  }
+  .tracker :global(.court path) {
+    stroke-opacity: 0.6;
+  }
+  .tracker :global(.links path) {
+    stroke-width: 0.5;
+    stroke-opacity: 0.7;
+  }
+  .tracker :global(.track path) {
+    stroke-width: 0.8;
+  }
+  .tracker :global(.made) {
+    stroke-width: 2.6;
+    fill: #fff;
+  }
+  .tracker :global(.miss) {
+    stroke-width: 0.9;
+    fill: #fff;
+  }
+  .tracker :global(.block) {
+    fill: currentColor;
+    stroke: none;
+  }
+  .tracker :global(.halo) {
+    stroke-width: 0.6;
+  }
+  .tracker :global(.cursor path) {
+    stroke-width: 1;
+  }
+
+  .tracker :global(text) {
+    fill: currentColor;
+    font: 400 8px / 1 var(--font-sans);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    white-space: pre;
+  }
+  .tracker :global(.ring-label) {
+    font: 400 7px / 1 var(--font-mono);
+    fill-opacity: 0.55;
+  }
+  .tracker :global(.label-top) {
+    font-weight: 500;
+  }
+  .tracker :global(.label.strong .label-top),
+  .tracker :global(.label.strong .label-bottom) {
+    font-size: 9px;
+  }
+  .tracker :global(.readout) {
+    font: 400 7.5px / 1 var(--font-mono);
+    letter-spacing: 0.04em;
+  }
+
+  /* écrans étroits : la lecture du curseur prendrait trop de place */
+  @media (max-width: 720px) {
+    .tracker :global(.readout) {
+      display: none;
+    }
+  }
+
+  /* --- le bouton : un rectangle noir, la ligne du match en petit dessous */
+  .evidence {
+    position: absolute;
+    z-index: 2;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    color: #111;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+  /*
+   * au repos, un bouton vide : fond blanc, contour et texte noirs. Le noir est une jauge (::before)
+   * qui couvre tout le bouton : en « différence », elle inverse ce qu'elle couvre (fond noir, texte blanc).
+   * Au survol elle se remplit de gauche à droite, et se vide vers la gauche quand on le quitte.
+   * Le contour (::after) passe par-dessus, sans être inversé.
+   */
+  .evidence-caption {
+    position: relative;
+    isolation: isolate;
+    display: block;
+    padding: 9px 14px 8px;
+    box-sizing: border-box;
+    text-align: center;
+    background: #fff;
+    color: #111;
+    font: 500 10px / 1 var(--font-sans);
+    letter-spacing: 0.06em;
+    white-space: pre;
+  }
+  .evidence-caption::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    mix-blend-mode: difference;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.55s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .evidence-caption::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 1px #111;
+  }
+  .evidence-match {
+    display: block;
+    margin-top: 5px;
+    font: 400 7px / 1 var(--font-mono);
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    opacity: 0.6;
+  }
+  .evidence:hover .evidence-caption::before,
+  .evidence:focus-visible .evidence-caption::before {
+    transform: scaleX(1);
+  }
+  .evidence:focus-visible {
+    outline: 1px solid #111;
+    outline-offset: 3px;
+  }
+</style>
+
+<script>
+  import { STATUS_EVENT } from '../experience/status';
+  import { LOGO_LAYOUT_EVENT, logoLayout, type LogoLayout } from '../experience/logoLayout';
+  import Tracker from '../tracker/Tracker';
+  import { createLogoMask } from '../tracker/logoMask';
+
+  const svg = document.querySelector<SVGSVGElement>('[data-tracker]');
+  if (svg) {
+    const tracker = new Tracker(svg, document.querySelector<HTMLElement>('[data-evidence]'));
+    let mask = '';
+
+    const place = (layout: LogoLayout) => {
+      const frame = document.querySelector('[data-logo-frame]')?.getBoundingClientRect() ?? new DOMRect(0, 0, innerWidth, innerHeight);
+      tracker.build(layout, frame);
+      if (mask) {
+        const { side, x, y } = layout;
+        svg.style.maskImage = `linear-gradient(#000 0 0), url(${mask})`;
+        svg.style.maskSize = `100% 100%, ${side}px ${side}px`;
+        svg.style.maskPosition = `0 0, ${x - side / 2}px ${y - side / 2}px`;
+      }
+    };
+
+    let layout = logoLayout(innerWidth, innerHeight);
+    place(layout);
+    createLogoMask().then((url) => {
+      mask = url;
+      place(layout);
+    });
+    window.addEventListener(LOGO_LAYOUT_EVENT, ({ detail }) => {
+      layout = detail;
+      place(layout);
+    });
+    window.addEventListener(STATUS_EVENT, ({ detail }) => tracker.update(detail.time));
+  }
+</script>

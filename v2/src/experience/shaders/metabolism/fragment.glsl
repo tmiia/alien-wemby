@@ -20,6 +20,7 @@ uniform float uLineWidth;
 uniform float uGradientLength;
 uniform float uGradientDensity;
 
+uniform float uBirth;          // 0 = page blanche, 1 = la matière a fini de naître
 uniform float uLogoMix;        // 0 = cellules, 1 = logo
 uniform float uLogoSize;
 uniform float uLogoCenter;     // hauteur du centre du logo à l'écran (0 = bas, 1 = haut)
@@ -97,7 +98,10 @@ void main() {
   // --- présence : la matière n'existe que dans de grandes régions qui vont et viennent
   float presence = 1.0;
   if (k < 1.0) {
-    float region = smoothstep(1.0 - uPresence, 1.0 - uPresence + 0.18, noise3(vec3(p * 0.35 + 9.1, uCellTime * 0.04)));
+    // naissance : le seuil descend d'au-dessus du bruit jusqu'à sa valeur normale,
+    // la matière germe d'abord à ses sommets puis s'étend
+    float threshold = mix(1.0, 1.0 - uPresence, uBirth);
+    float region = smoothstep(threshold, threshold + 0.18, noise3(vec3(p * 0.35 + 9.1, uCellTime * 0.04)));
     presence = mix(max(region * (1.0 - uAmbient), spot), 1.0, k);   // logo posé : seules les taches éparses portent de la matière
   }
 

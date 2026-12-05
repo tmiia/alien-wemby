@@ -34,3 +34,24 @@ export function scrambleIn(text: string, local: number, duration: number, seed: 
   }
   return out;
 }
+
+/**
+ * Petit glitch passager sur un texte déjà affiché : une courte plage de lettres se brouille un instant,
+ * puis chaque lettre revient à sa place à son propre moment. `local` : secondes depuis le début du glitch.
+ * Les blancs gardent leur place (police à chasse fixe : le texte ne bouge pas).
+ */
+export function glitchText(text: string, local: number, duration: number, seed: number, rate = 24): string {
+  if (local <= 0 || local >= duration) return text;
+  const n = text.length;
+  const span = 2 + Math.floor(random(seed, 3) * 6);
+  const start = Math.floor(random(seed, 4) * Math.max(1, n - span));
+  const tick = Math.floor(local * rate);
+  let out = '';
+  for (let i = 0; i < n; i++) {
+    const char = text[i];
+    const inside = i >= start && i < start + span && char !== ' ';
+    const settle = duration * (0.4 + 0.6 * random(i, seed, 5));
+    out += inside && local < settle ? GLYPHS[Math.floor(random(i, tick, seed + 11) * GLYPHS.length)] : char;
+  }
+  return out;
+}

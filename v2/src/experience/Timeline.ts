@@ -20,6 +20,8 @@ export default class Timeline extends EventEmitter<{ restart: void }> {
   simDelta = 0;
   playing = true;
 
+  /** 0 = page blanche, 1 = la matière a fini de naître */
+  birth = 0;
   /** 0 = cellules, 1 = logo */
   logoMix = 0;
   /** aspiration de la matière vers le centre */
@@ -52,6 +54,7 @@ export default class Timeline extends EventEmitter<{ restart: void }> {
     this.simTime += this.simDelta;
 
     const t = this.time;
+    this.birth = smoothRange(T.birth[0], T.birth[1], t);
     this.logoMix = easeOutRange(T.logoIn[0], T.logoIn[1], t);
     // l'aspiration commence juste avant le flash, puis se relâche une fois le logo posé
     this.pull = smoothRange(T.negativeAt - 2, T.negativeAt + 3, t) * (1 - smoothRange(T.pullRelease[0], T.pullRelease[1], t));

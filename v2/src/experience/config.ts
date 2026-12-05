@@ -25,22 +25,33 @@ export const matter = {
 export type MatterKey = keyof typeof matter;
 
 /**
- * Déroulé de l'intro, en secondes : métabolisme → flash négatif → le logo se forme et reste.
+ * le flash négatif, repère de tout le déroulé : la narration, le logo et le texte de la page sont calés dessus.
+ * La matière naît d'abord (birth), la narration commence une fois les cellules installées.
+ */
+const FLASH = 9.5;
+
+/**
+ * Déroulé de l'intro, en secondes : naissance des cellules → métabolisme → flash négatif → le logo se forme et reste.
  * La narration (src/narration/script.ts) est calée sur ces mêmes temps.
  */
 export const timeline = {
-  /** flash négatif, sur le deuxième « who ? » */
-  negativeAt: 6,
+  /**
+   * naissance : la page arrive blanche, la matière germe aux sommets d'un bruit lent
+   * puis s'étend jusqu'à sa quantité normale (début → fin, en secondes)
+   */
+  birth: [0.2, 3.6] as const,
+  /** flash négatif, sur « who ? » */
+  negativeAt: FLASH,
   negativeLength: 0.85,
   /** le logo se forme dès le flash et se pose lentement, puis reste */
-  logoIn: [6, 13] as const,
+  logoIn: [FLASH, FLASH + 7] as const,
   /** l'aspiration vers le centre se relâche une fois le logo posé */
-  pullRelease: [14, 20] as const,
+  pullRelease: [FLASH + 8, FLASH + 14] as const,
   /**
    * de rares cellules apparaissent ensuite autour du logo, en fondu lent qui commence
-   * pendant que « him. » s'efface (vers 12 → 13 s, voir src/narration/script.ts)
+   * pendant que « him. » s'efface (voir src/narration/script.ts)
    */
-  ambientIn: [9.5, 16] as const,
+  ambientIn: [FLASH + 3.5, FLASH + 10] as const,
   /** une fois le logo posé, les cellules vivent à cette fraction de leur vitesse (plus lent = plus discret) */
   ambientPace: 0.3,
   /** la touche N saute un peu avant le flash, pour voir l'aspiration commencer */
@@ -95,7 +106,7 @@ export const calibration = {
    */
   warmup: 16,
   /** moment de la boucle mesuré : la formation du logo, la phase la plus coûteuse */
-  at: 7.5,
+  at: FLASH + 1.5,
   /** attente après un redimensionnement avant de remesurer, en ms */
   resizeDelay: 400,
 };

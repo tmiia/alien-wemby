@@ -12,6 +12,7 @@ import {
 import vertexShader from '../shaders/common/fullscreen.vert';
 import fragmentShader from '../shaders/metabolism/fragment.glsl';
 import { logo, matter } from '../config';
+import { LOGO_LAYOUT_EVENT, logoLayout } from '../logoLayout';
 import type Experience from '../Experience';
 
 /**
@@ -41,6 +42,7 @@ export default class Metabolism {
     uLineWidth: { value: matter.lineWidth.value },
     uGradientLength: { value: matter.gradientLength.value },
     uGradientDensity: { value: matter.gradientDensity.value },
+    uBirth: { value: 0 },
     uLogoMix: { value: 0 },
     uLogoSize: { value: logo.size },
     uLogoCenter: { value: 0.5 },
@@ -84,16 +86,11 @@ export default class Metabolism {
     this.read.setSize(w, h);
     this.write.setSize(w, h);
     this.uniforms.uResolution.value.set(w, h);
-    // la place du logo : la zone [data-logo-frame] de la page (au-dessus du texte), sinon le centre de l'écran
-    let size = logo.size * Math.min(1, (width / height) * logo.fitWidth);
-    let center = 0.5;
-    const frame = document.querySelector('[data-logo-frame]')?.getBoundingClientRect();
-    if (frame && frame.height > 0) {
-      center = 1 - (frame.top + frame.height / 2) / height;
-      size = Math.min(size, frame.height / height);
-    }
-    this.uniforms.uLogoSize.value = size;
-    this.uniforms.uLogoCenter.value = center;
+    // la place du logo (au-dessus du texte de la page) ; on la publie pour ce qui s'y accroche (le tracker)
+    const layout = logoLayout(width, height);
+    this.uniforms.uLogoSize.value = layout.size;
+    this.uniforms.uLogoCenter.value = layout.center;
+    window.dispatchEvent(new CustomEvent(LOGO_LAYOUT_EVENT, { detail: layout }));
     this.clear();
   }
 
@@ -117,6 +114,7 @@ export default class Metabolism {
     u.uTime.value = timeline.simTime;
     u.uCellTime.value = timeline.cellTime;
     u.uDelta.value = timeline.simDelta;
+    u.uBirth.value = timeline.birth;
     u.uLogoMix.value = timeline.logoMix;
     u.uPull.value = timeline.pull;
     u.uAmbient.value = timeline.ambient;

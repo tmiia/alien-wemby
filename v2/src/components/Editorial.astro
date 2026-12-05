@@ -2,11 +2,12 @@
 // Le texte sous le logo, une fois l'intro finie : ce qu'on a fait (une IA entraînée sur les grands de la NBA)
 // et ce qu'elle a trouvé (Victor est une anomalie), avec quelques chiffres.
 // Les textes et les chiffres sont dans src/content/editorial.ts.
-import { body, findings, headline, notes, subject } from '../content/editorial';
+import { body, findings, headline, issue, notes, subject } from '../content/editorial';
 ---
 
 <section class="editorial" aria-label="ALIEN">
-  <h1 class="headline" data-reveal="fade">{headline}</h1>
+  <p class="issue" data-reveal="scramble">{issue}</p>
+  <h1 class="headline" data-reveal="lines">{headline}</h1>
 
   <div class="grid">
     <ul class="meta left">
@@ -38,6 +39,13 @@ import { body, findings, headline, notes, subject } from '../content/editorial';
   }
   ul {
     list-style: none;
+  }
+
+  .issue {
+    margin-bottom: clamp(8px, 1.4vh, 14px);
+    font: 400 9px / 1 var(--font-mono);
+    letter-spacing: 0.08em;
+    white-space: pre;
   }
 
   .headline {
@@ -79,6 +87,21 @@ import { body, findings, headline, notes, subject } from '../content/editorial';
   [data-reveal='fade'] {
     opacity: 0;
   }
+  /* le titre attend d'être découpé en lignes ; chaque ligne monte ensuite de derrière son masque */
+  [data-reveal='lines']:not([data-split]) {
+    visibility: hidden;
+  }
+  .headline :global(.line) {
+    display: block;
+    overflow: hidden;
+    /* un peu de marge sous la ligne : le masque ne rogne pas le bas des lettres et des virgules */
+    padding-bottom: 0.1em;
+    margin-bottom: -0.1em;
+  }
+  .headline :global(.line-inner) {
+    display: block;
+    transform: translateY(110%);
+  }
 
   /* écrans étroits : le texte au centre passe au-dessus, sujet et conclusions côte à côte */
   @media (max-width: 720px) {
@@ -116,41 +139,119 @@ import { body, findings, headline, notes, subject } from '../content/editorial';
 <script>
   import { appearAt } from '../content/editorial';
   import { STATUS_EVENT } from '../experience/status';
-  import { scrambleIn } from '../utils/scramble';
+  import { glitchText, random, scrambleIn } from '../utils/scramble';
+  import { clamp01, easeInOut, easeOut } from '../utils/motion';
+  import { splitLines } from '../utils/splitLines';
 
   /** écart entre deux éléments qui apparaissent (s) */
-  const STAGGER = 0.09;
-  const SCRAMBLE = 0.9;
-  const FADE = 0.9;
+  const STAGGER = 0.11;
+  const SCRAMBLE = 1.0;
+  /** les blocs de texte montent un peu en apparaissant */
+  const FADE = 1.4;
+  const RISE = 10;
+  /**
+   * glitchs sur les stats, une fois tout affiché : de temps en temps (une chance sur GLITCH_CHANCE par
+   * créneau de GLITCH_EVERY s), une ligne au hasard se brouille un instant et tremble ; parfois deux à la fois
+   */
+  const GLITCH_EVERY = 2.4;
+  const GLITCH_CHANCE = 0.7;
+  const GLITCH_DOUBLE = 0.2;
+
+  /** le titre, ligne par ligne : chaque ligne monte de derrière son masque, la suivante un peu après */
+  const LINE = 1.2;
+  const LINE_STAGGER = 0.13;
 
   const items = [...document.querySelectorAll<HTMLElement>('.editorial [data-reveal]')].map((el, index) => ({
     el,
     index,
-    scramble: el.dataset.reveal === 'scramble',
-    text: el.textContent ?? '',
+    kind: el.dataset.reveal ?? 'fade',
+    text: el.textContent?.trim() ?? '',
     shown: '',
     opacity: -1,
+    lines: [] as HTMLElement[],
+    progress: [] as number[],
+    /** ligne de stats : peut glitcher (rang parmi les stats, sinon -1) */
+    stat: -1,
+    jitter: 0,
   }));
-  // le texte complet reste lisible par les lecteurs d'écran
-  for (const item of items) if (item.scramble) item.el.setAttribute('aria-label', item.text);
+  const stats = items.filter((item) => item.el.closest('.meta'));
+  stats.forEach((item, i) => (item.stat = i));
+  // les glitchs commencent un peu après la fin de l'apparition de tout le texte
+  const glitchFrom = appearAt + items.length * STAGGER + SCRAMBLE + 1.5;
 
-  window.addEventListener(STATUS_EVENT, ({ detail }) => {
-    const elapsed = detail.time - appearAt;
+  /** le glitch en cours sur une ligne de stats, s'il y en a un : temps depuis son début, durée, graine */
+  const glitchOf = (stat: number, time: number) => {
+    const slot = Math.floor((time - glitchFrom) / GLITCH_EVERY);
+    if (slot < 0 || random(slot, 10) > GLITCH_CHANCE) return null;
+    const first = Math.floor(random(slot, 11) * stats.length);
+    const second = random(slot, 14) < GLITCH_DOUBLE ? Math.floor(random(slot, 15) * stats.length) : -1;
+    if (stat !== first && stat !== second) return null;
+    const duration = 0.16 + random(slot, 13, stat) * 0.24;
+    const at = glitchFrom + slot * GLITCH_EVERY + random(slot, 12, stat) * (GLITCH_EVERY - duration);
+    const local = time - at;
+    return local > 0 && local < duration ? { local, duration, seed: slot * 31 + stat } : null;
+  };
+  // le texte complet reste lisible par les lecteurs d'écran
+  for (const item of items) if (item.kind === 'scramble') item.el.setAttribute('aria-label', item.text);
+
+  // découpe en lignes (une fois la police chargée, et à chaque changement de largeur : les retours à la ligne changent)
+  let lastTime = 0;
+  const split = () => {
+    for (const item of items) {
+      if (item.kind !== 'lines') continue;
+      item.lines = splitLines(item.el, item.text);
+      item.progress = [];
+      item.el.dataset.split = '';
+    }
+    render(lastTime);
+  };
+  let width = innerWidth;
+  document.fonts.ready.then(split);
+  window.addEventListener('resize', () => {
+    if (innerWidth === width) return;
+    width = innerWidth;
+    split();
+  });
+
+  const render = (time: number) => {
+    lastTime = time;
+    const elapsed = time - appearAt;
     for (const item of items) {
       const local = elapsed - item.index * STAGGER;
-      if (item.scramble) {
-        const text = scrambleIn(item.text, local, SCRAMBLE, item.index + 1);
+      if (item.kind === 'lines') {
+        item.lines.forEach((line, j) => {
+          const lineLocal = local - j * LINE_STAGGER;
+          const v = easeOut(clamp01(lineLocal / LINE));
+          if (v === item.progress[j]) return;
+          line.style.transform = v < 1 ? `translateY(${((1 - v) * 110).toFixed(2)}%)` : 'none';
+          // un léger fondu en plus : la ligne ne surgit pas d'un bloc du bord du masque
+          line.style.opacity = String(easeInOut(clamp01(lineLocal / (LINE * 0.6))));
+          item.progress[j] = v;
+        });
+      } else if (item.kind === 'scramble') {
+        const glitch = item.stat >= 0 && local >= SCRAMBLE ? glitchOf(item.stat, time) : null;
+        const text = glitch
+          ? glitchText(item.text, glitch.local, glitch.duration, glitch.seed)
+          : scrambleIn(item.text, local, SCRAMBLE, item.index + 1);
         if (text !== item.shown) {
           item.el.textContent = text;
           item.shown = text;
         }
+        // pendant le glitch, la ligne tremble de un ou deux pixels sur le côté
+        const jitter = glitch ? Math.round((random(glitch.seed, Math.floor(glitch.local * 30), 2) - 0.5) * 4) : 0;
+        if (jitter !== item.jitter) {
+          item.el.style.transform = jitter ? `translateX(${jitter}px)` : '';
+          item.jitter = jitter;
+        }
       } else {
-        const opacity = Math.min(1, Math.max(0, local / FADE));
+        const opacity = easeInOut(clamp01(local / FADE));
         if (opacity !== item.opacity) {
           item.el.style.opacity = String(opacity);
+          item.el.style.transform = opacity < 1 ? `translateY(${((1 - opacity) * RISE).toFixed(2)}px)` : '';
           item.opacity = opacity;
         }
       }
     }
-  });
+  };
+  window.addEventListener(STATUS_EVENT, ({ detail }) => render(detail.time));
 </script>

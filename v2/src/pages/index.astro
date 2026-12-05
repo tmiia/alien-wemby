@@ -3,11 +3,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import ExperienceCanvas from '../components/ExperienceCanvas.astro';
 import Narration from '../components/Narration.astro';
 import Editorial from '../components/Editorial.astro';
+import Tracker from '../components/Tracker.astro';
 import Hud from '../components/Hud.astro';
 ---
 
 <BaseLayout title="ALIEN">
   <ExperienceCanvas />
+  <Tracker />
   <!-- la page : la zone du logo (lue par l'expérience pour y placer le logo), puis le texte dessous -->
   <div class="page">
     <div class="logo-frame" data-logo-frame></div>

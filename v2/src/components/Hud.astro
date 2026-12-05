@@ -1,10 +1,10 @@
 ---
-// Interface par-dessus l'animation : titre, phase en cours, temps et raccourcis.
-// Elle écoute l'expérience (évènement `alien:status`) sans en dépendre.
+// Interface par-dessus l'animation : le titre ; et, en mode réglages seulement (#debug),
+// la phase en cours, le temps et les raccourcis. Elle écoute l'expérience (évènement `alien:status`) sans en dépendre.
 ---
 
 <div class="hud title">ALIEN</div>
-<div class="hud status">
+<div class="hud status" hidden>
   <span data-phase>01 MÉTABOLISME</span>
   <span data-time>0.0 s</span>
   <span data-hint>ESPACE PAUSE · N ALLER AU FLASH · R RECOMMENCER</span>
@@ -33,6 +33,9 @@
     flex-direction: column;
     align-items: flex-end;
     white-space: nowrap;
+  }
+  .status[hidden] {
+    display: none;
   }
 
   /* écrans étroits ou tactiles : pas de clavier, donc pas de raccourcis ; phase et temps seulement */
@@ -64,12 +67,15 @@
     logo: '03 LOGO',
   };
 
+  // l'état de l'intro n'est affiché qu'en mode réglages (#debug) ; les raccourcis clavier restent actifs
+  const debug = window.location.hash === '#debug';
+  document.querySelector<HTMLElement>('.status')?.toggleAttribute('hidden', !debug);
   const phaseEl = document.querySelector<HTMLElement>('[data-phase]');
   const timeEl = document.querySelector<HTMLElement>('[data-time]');
   const hintEl = document.querySelector<HTMLElement>('[data-hint]');
-  if (hintEl && window.location.hash === '#debug') hintEl.textContent += ' · H RÉGLAGES';
+  if (hintEl && debug) hintEl.textContent += ' · H RÉGLAGES';
 
-  window.addEventListener(STATUS_EVENT, ({ detail }) => {
+  if (debug) window.addEventListener(STATUS_EVENT, ({ detail }) => {
     if (phaseEl) phaseEl.textContent = labels[detail.phase];
     if (timeEl)
       timeEl.textContent = `${detail.time.toFixed(1)} s · ${Math.round(detail.fps)} IPS${detail.playing ? '' : ' — PAUSE'}`;
