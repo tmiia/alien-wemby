@@ -20,6 +20,7 @@ export const matter = {
   gradientLength: { value: 60, min: 0, max: 300, step: 5, label: 'Longueur du dégradé (px)' },
   gradientDensity: { value: 0.55, min: 0, max: 1, step: 0.05, label: 'Densité du dégradé' },
   breathing: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'Respiration du tempo' },
+  tint: { value: 0.3, min: 0, max: 1, step: 0.02, label: 'Rappel bleu électrique (posters)' },
 } satisfies Record<string, Setting>;
 
 export type MatterKey = keyof typeof matter;

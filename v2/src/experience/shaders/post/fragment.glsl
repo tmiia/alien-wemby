@@ -8,6 +8,7 @@ uniform float uTime;
 uniform float uBlur;
 uniform float uInvert;         // 1 = négatif
 uniform float uFlash;          // 1 = blanc total
+uniform float uTint;           // 0 = noir et blanc, 1 = rappel bleu-violet appuyé
 
 varying vec2 vUv;
 
@@ -35,7 +36,16 @@ void main() {
 
   c = mix(c, smoothstep(0.0, 1.0, c), 0.5);                // contraste adouci : bords moins sombres
   c = mix(c, 1.0 - c, uInvert);
-  c = mix(c, 1.0, uFlash);
-  c += (hash12(gl_FragCoord.xy + fract(uTime * 7.0) * 91.0) - 0.5) * 0.015;   // grain
-  gl_FragColor = vec4(vec3(c), 1.0);
+
+  // rappel du bleu électrique des posters : dans les dégradés, pas dans le blanc ; la teinte glisse lentement
+  // du bleu électrique vers un bleu un peu plus violet. On n'ajoute que la couleur, à luminosité égale.
+  float drift = 0.5 + 0.5 * sin(vUv.x * 2.3 - vUv.y * 1.7 + uTime * 0.05);
+  vec3 hue = mix(vec3(0.16, 0.36, 1.0), vec3(0.34, 0.28, 1.0), drift);
+  vec3 chroma = hue - dot(hue, vec3(0.2126, 0.7152, 0.0722));
+  float body = pow(4.0 * c * (1.0 - c), 0.6);   // large : du gris moyen jusqu'aux traits sombres
+  vec3 col = vec3(c) + chroma * uTint * body * (1.0 - uInvert);
+
+  col = mix(col, vec3(1.0), uFlash);
+  col += (hash12(gl_FragCoord.xy + fract(uTime * 7.0) * 91.0) - 0.5) * 0.015;   // grain
+  gl_FragColor = vec4(col, 1.0);
 }

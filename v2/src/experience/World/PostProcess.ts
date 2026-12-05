@@ -16,6 +16,7 @@ export default class PostProcess {
     uBlur: { value: matter.blur.value },
     uInvert: { value: 0 },
     uFlash: { value: 0 },
+    uTint: { value: matter.tint.value },
   };
 
   constructor(
@@ -46,6 +47,7 @@ export default class PostProcess {
     u.uBlur.value = matter.blur.value;
     u.uInvert.value = timeline.invert;
     u.uFlash.value = timeline.flash;
+    u.uTint.value = matter.tint.value;
 
     renderer.instance.setRenderTarget(null);
     renderer.instance.render(this.scene, camera.instance);
