@@ -35,6 +35,8 @@ const classes = tiers
   </Fragment>
 
   <div class="evidence-page" data-state="cloud">
+    <!-- son nom, en très grand, derrière le nuage des posters (la galerie est transparente) -->
+    <h1 class="name"><span>Victor</span> <span>Wembanyama</span></h1>
     <canvas class="gallery" data-gallery aria-hidden="true"></canvas>
 
     <header class="bar">
@@ -47,7 +49,7 @@ const classes = tiers
 
     <!-- la lecture du poster ouvert -->
     <aside class="reading" data-reading-panel aria-live="polite" hidden>
-      <button type="button" class="back" data-back>← All evidence</button>
+      <button type="button" class="back" data-back>Back</button>
       <div data-reading></div>
     </aside>
 
@@ -175,8 +177,10 @@ const classes = tiers
     z-index: 2;
     top: 50%;
     right: clamp(24px, 6vw, 110px);
-    width: min(46ch, 34vw);
+    width: min(420px, 36vw);
     transform: translateY(-50%);
+    font-family: var(--font-sans);
+    text-transform: none;
     opacity: 0;
     transition:
       opacity 0.6s,
@@ -190,14 +194,14 @@ const classes = tiers
     visibility: hidden;
   }
   .back {
-    margin: 0 0 28px;
+    margin: 0 0 26px;
     padding: 0;
     border: 0;
     background: none;
     color: inherit;
-    font: 500 9px / 1 var(--font-mono);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font: 500 11px / 1 var(--font-sans);
+    letter-spacing: 0.02em;
+    text-transform: none;
     cursor: pointer;
   }
   .back:hover,
@@ -212,12 +216,35 @@ const classes = tiers
     right: 24px;
     bottom: 20px;
     z-index: 2;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: end;
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-end;
     gap: 16px;
     pointer-events: none;
     transition: opacity 0.6s;
+  }
+  /* son nom, en très grand sur deux lignes, derrière le nuage qui tourne (dans la voix des posters) */
+  .name {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font: 900 min(7.6vw, 15vh) / 0.86 'Archivo', var(--font-sans);
+    font-stretch: 125%;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: #111;
+    opacity: 0.07;
+    pointer-events: none;
+    user-select: none;
+    transition: opacity 0.8s;
+  }
+  [data-state='open'] .name {
+    opacity: 0;
   }
   [data-state='open'] .foot {
     opacity: 0;
@@ -259,8 +286,6 @@ const classes = tiers
     color: #111;
   }
   .count {
-    grid-column: 3;
-    justify-self: end;
     margin: 0;
     font: 500 10px / 1 var(--font-mono);
     letter-spacing: 0.16em;
@@ -293,10 +318,6 @@ const classes = tiers
     .foot {
       left: 16px;
       right: 16px;
-      grid-template-columns: 1fr auto;
-    }
-    .count {
-      grid-column: 2;
     }
     .classes {
       left: 16px;
@@ -307,45 +328,69 @@ const classes = tiers
     }
   }
 
-  /* la lecture (écrite en JS) */
-  .reading :global(.r-no) {
-    font-size: 10px;
-    letter-spacing: 0.08em;
+  /* la lecture (écrite en JS) : une grille éditoriale, en sans, avec de l'air ; le match, une phrase pleine
+     largeur, puis de petits blocs deux par deux pour lire l'image */
+  .reading :global(p) {
+    margin: 0;
   }
   .reading :global(.r-title) {
-    margin: 14px 0 22px;
-    font: 500 clamp(16px, 1.7vw, 24px) / 1.12 var(--font-sans);
-    letter-spacing: 0.005em;
+    margin: 0 0 10px;
+    text-transform: uppercase;
+    font: 900 30px / 0.9 'Archivo', var(--font-sans);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
   }
-  .reading :global(dl) {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 7px 24px;
-    margin: 0;
-    font-size: 9.5px;
+  .reading :global(.r-sub) {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 12px;
+    color: #6f6f6f;
+  }
+  .reading :global(.r-lead) {
+    margin-top: 40px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  .reading :global(.r-head) {
+    margin: 44px 0 0;
+    font: 500 10.5px / 1 var(--font-sans);
     letter-spacing: 0.06em;
   }
-  .reading :global(dt) {
-    opacity: 0.55;
+  .reading :global(.r-grid) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px 28px;
+    margin-top: 22px;
   }
-  .reading :global(dd) {
-    margin: 0;
-    text-align: right;
+  .reading :global(.r-grid p:not(.r-label)) {
+    font-size: 12px;
+    line-height: 1.45;
+    color: #4a4a4a;
+  }
+  .reading :global(.r-label) {
+    margin-bottom: 8px !important;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: #111;
   }
   .reading :global(.r-nav) {
     display: flex;
     gap: 6px;
-    margin-top: 26px;
+    margin-top: 48px;
   }
   .reading :global(.r-nav button) {
     flex: 1;
-    padding: 9px 12px 8px;
+    padding: 10px 12px 9px;
     border: 1px solid #111;
     background: #fff;
     color: #111;
-    font: 500 9px / 1 var(--font-mono);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font: 500 11px / 1 var(--font-sans);
+    letter-spacing: 0.02em;
     cursor: pointer;
   }
   .reading :global(.r-nav button:hover),
@@ -357,10 +402,21 @@ const classes = tiers
     opacity: 0.3;
     pointer-events: none;
   }
+  /* en portrait : le match et la phrase seulement */
   @media (max-width: 820px), (orientation: portrait) {
-    .reading :global(dl),
-    .reading :global(.r-title) {
+    .reading :global(.r-grid),
+    .reading :global(.r-head) {
       display: none;
+    }
+    .reading :global(.r-title) {
+      font-size: 20px;
+    }
+    .reading :global(.r-lead) {
+      margin-top: 14px;
+      font-size: 13px;
+    }
+    .reading :global(.r-nav) {
+      margin-top: 18px;
     }
   }
 </style>
@@ -406,6 +462,7 @@ const classes = tiers
       caption.removeAttribute('data-on');
       const list = visible();
       reading.innerHTML = readingHtml(p, list.indexOf(p.no), list.length);
+      fitTitle();
       history.replaceState(null, '', `#${number(p)}`);
     },
     opened() {
@@ -423,6 +480,22 @@ const classes = tiers
 
   // accès depuis la console du navigateur, ex. `gallery.bench(120)`
   (window as unknown as { gallery: Gallery }).gallery = gallery;
+
+  /**
+   * le titre du poster ouvert (SPURS VS …) prend toute la largeur de la lecture : sa taille est calculée pour chaque
+   * match, la ligne du dessous (score à gauche, stats à droite) tombe ainsi pile sous ses deux bords
+   */
+  const TITLE_MAX = 84;
+  const fitTitle = () => {
+    const title = reading.querySelector<HTMLElement>('.r-title');
+    if (!title) return;
+    title.style.fontSize = '100px';
+    const size = (100 * reading.clientWidth) / title.scrollWidth;
+    title.style.fontSize = `${Math.min(TITLE_MAX, Math.floor(size * 10) / 10)}px`;
+  };
+  window.addEventListener('resize', fitTitle);
+  // le titre est en Archivo Black (la police des posters) : on le remesure une fois la police arrivée
+  void document.fonts.load("900 40px 'Archivo'").then(fitTitle);
 
   const step = (dir: number) => {
     const list = visible();

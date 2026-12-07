@@ -46,6 +46,10 @@ const OPEN_DEPTH = 2.4;
 /** l'arrivée : les posters se rassemblent depuis le lointain */
 const GATHER_TIME = 2.2;
 const GATHER_SPREAD = 1.2;
+/** tant qu'on garde le bouton enfoncé sur le nuage, la caméra s'approche (resserre son champ de cette fraction) ; au lâcher, elle recule */
+const PRESS_ZOOM = 0.12;
+/** le ressort de ce zoom : raideur (plus haut = plus vif ; 160 : posé en ~0,3 s), amorti juste ce qu'il faut, sans rebond */
+const PRESS_STIFFNESS = 160;
 
 /** hasard déterministe : le même nuage à chaque visite */
 function random(seed: number): number {
@@ -171,6 +175,9 @@ export class Gallery {
   private pitchSpeed = 0;
   private dragging = false;
   private moved = 0;
+  /** le zoom de l'appui : 0 au repos, 1 bouton enfoncé ; et sa vitesse (un ressort : vif, sans à-coup) */
+  private press = 0;
+  private pressSpeed = 0;
   private readonly pointer = new Vector2(-1, -1);
   private readonly mouse = new Vector2();
   private readonly tilt = new Vector2();
@@ -194,8 +201,9 @@ export class Gallery {
     posters: Poster[],
     private readonly on: GalleryEvents,
   ) {
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-    this.renderer.setClearColor(0xffffff, 1);
+    // fond transparent : la page (blanche) se voit derrière le nuage, avec le nom écrit en grand
+    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.renderer.setClearColor(0xffffff, 0);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.camera.position.set(0, 0, CAMERA_Z);
     this.scene.add(this.camera);
@@ -391,6 +399,8 @@ export class Gallery {
     const cx = Math.cos(this.pitch);
     const sx = Math.sin(this.pitch);
 
+    this.zoomCamera(dt);
+
     const since = this.startedAt < 0 ? 0 : t - this.startedAt;
     const opening = this.openProgress(t);
     const pos = this.aPos.array as Float32Array;
@@ -398,7 +408,7 @@ export class Gallery {
     const fade = this.aFade.array as Float32Array;
     const hover = this.aHover.array as Float32Array;
     const height = this.renderer.domElement.clientHeight;
-    const perUnit = height / (2 * Math.tan((FOV * Math.PI) / 360));
+    const perUnit = height / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
 
     this.items.forEach((item, i) => {
       // arrivée : du lointain vers sa place
@@ -445,6 +455,23 @@ export class Gallery {
     this.tilt.x += (this.mouse.x * 0.35 * opening - this.tilt.x) * e;
     this.tilt.y += (-this.mouse.y * 0.25 * opening - this.tilt.y) * e;
     this.placeLive(opening, t, dt);
+  }
+
+  /**
+   * Le zoom de l'appui : dès qu'on clique sur le nuage (et tant qu'on maintient), la caméra s'en approche ; au lâcher,
+   * elle recule. Un ressort vif amorti sans rebond : la réponse est immédiate, et se pose sans à-coup.
+   */
+  private zoomCamera(dt: number): void {
+    const target = this.dragging && !this.reduced ? 1 : 0;
+    const k = PRESS_STIFFNESS;
+    this.pressSpeed += (k * (target - this.press) - 2 * Math.sqrt(k) * this.pressSpeed) * dt;
+    this.press += this.pressSpeed * dt;
+    if (Math.abs(this.press) < 1e-4 && Math.abs(this.pressSpeed) < 1e-4 && target === 0) this.press = this.pressSpeed = 0;
+    const fov = FOV * (1 - PRESS_ZOOM * this.press);
+    if (Math.abs(fov - this.camera.fov) > 1e-5) {
+      this.camera.fov = fov;
+      this.camera.updateProjectionMatrix();
+    }
   }
 
   /** 0 : dans le nuage, 1 : au premier plan */

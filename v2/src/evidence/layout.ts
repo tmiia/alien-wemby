@@ -1,4 +1,4 @@
-import { dotted, oneIn, percent, signed, tierOf, total, type Poster } from '../content/posters';
+import { dotted, oneIn, percent, signed, teamName, tierOf, total, type Poster } from '../content/posters';
 
 /**
  * La mise en page d'un poster, façon affiche street / éditoriale : papier gris clair, tout en noir et blanc,
@@ -30,15 +30,7 @@ export const FRAME_UV = [FRAME.x / W, 1 - (FRAME.y + FRAME.h) / H, FRAME.w / W, 
 /** proportions du cadre (largeur / hauteur) */
 export const FRAME_ASPECT = FRAME.w / FRAME.h;
 
-/** les franchises : le poster écrit l'adversaire en entier */
-const TEAMS: Record<string, string> = {
-  ATL: 'Hawks', BOS: 'Celtics', BKN: 'Nets', CHA: 'Hornets', CHI: 'Bulls', CLE: 'Cavaliers', DAL: 'Mavericks',
-  DEN: 'Nuggets', DET: 'Pistons', GSW: 'Warriors', HOU: 'Rockets', IND: 'Pacers', LAC: 'Clippers', LAL: 'Lakers',
-  MEM: 'Grizzlies', MIA: 'Heat', MIL: 'Bucks', MIN: 'Timberwolves', NOP: 'Pelicans', NYK: 'Knicks', OKC: 'Thunder',
-  ORL: 'Magic', PHI: '76ers', PHX: 'Suns', POR: 'Trail Blazers', SAC: 'Kings', SAS: 'Spurs', TOR: 'Raptors',
-  UTA: 'Jazz', WAS: 'Wizards',
-};
-export const teamName = (code: string) => TEAMS[code] ?? code;
+export { teamName };
 
 // les voix de l'affiche (polices chargées par la page)
 const WIDE = (size: number) => `900 ${size}px "Archivo", sans-serif`; // capitales larges et grasses (avec fontStretch)
